@@ -1,19 +1,15 @@
 import { normalizeNmec } from '@/core/auth/nmec'
 import { mapWithConcurrency } from '@/core/utils/concurrency'
 import type { ScheduleEnrollment, ScheduleSync } from '@/domain/ports/schedule-sync'
+import { SIGARRA_FACULTY, SIGARRA_LANGUAGE, type Fetch } from './sigarra-client'
 import { addDays, sigarraWeek, utcDate } from './sigarra-dates'
 import { createSigarraSession } from './sigarra-session'
 import {
-  SIGARRA_STUDENT_SCHEDULE_PAGE,
   TRACKED_LESSON_TYPES,
   parseStudentCalendar,
   parseStudentCalendarPage,
   toScheduleEnrollments,
 } from './sigarra-student-calendar'
-
-const SIGARRA_SCHEDULE_ENDPOINT = 'https://sigarra.up.pt/feup/pt/mob_hor_geral.estudante'
-
-type Fetch = typeof fetch
 
 type Semester = {
   /** First year of the academic year, e.g. 2025 for 2025/26. It is also the Occurrence year. */
@@ -115,21 +111,24 @@ export function createSigarraScheduleSync({
     // September starts the 1st semester and February the 2nd; the URL it embeds
     // covers every period, so the selected term does not narrow the events read.
     const term = semester.firstDay.getUTCMonth() + 1 === 9 ? 1 : 2
-    const pageUrl = new URL(SIGARRA_STUDENT_SCHEDULE_PAGE)
-    pageUrl.searchParams.set('pv_num_unico', student)
-    pageUrl.searchParams.set('pv_ano_lectivo', String(semester.academicYear))
-    pageUrl.searchParams.set('pv_periodos', String(term))
+    const page = await session.request('Sigarra student schedule page', (sigarra) =>
+      sigarra.student.getSchedulePage({
+        faculty: SIGARRA_FACULTY,
+        language: SIGARRA_LANGUAGE,
+        pv_num_unico: student,
+        pv_ano_lectivo: String(semester.academicYear),
+        pv_periodos: String(term),
+      }),
+    )
 
-    const page = await session.get(pageUrl)
-    if (!page.ok) throw new Error(`Sigarra student schedule page returned ${page.status}`)
-
-    const calendar = parseStudentCalendarPage(await page.text())
+    const calendar = parseStudentCalendarPage(page)
     if (!calendar) throw new Error('Sigarra student schedule page has no calendar source URL')
 
-    const response = await session.get(calendar.url)
-    if (!response.ok) throw new Error(`Sigarra student calendar returned ${response.status}`)
+    const events: unknown = await session.request('Sigarra student calendar', (sigarra) =>
+      sigarra.calendar.getStudentEvents(calendar.request, { queryParams: calendar.extraQuery }),
+    )
 
-    return toScheduleEnrollments(parseStudentCalendar(await response.json()), semester, calendar.allowedClasses)
+    return toScheduleEnrollments(parseStudentCalendar(events), semester, calendar.allowedClasses)
   }
 
   /**
@@ -144,17 +143,20 @@ export function createSigarraScheduleSync({
    */
   async function fetchWeeklyEnrollments(student: string, semester: Semester): Promise<ScheduleEnrollment[]> {
     const weekly = await mapWithConcurrency(semesterWeeks(semester), concurrency, async (week) => {
-      const url = new URL(SIGARRA_SCHEDULE_ENDPOINT)
       const { start, end } = sigarraWeek(week)
-      url.searchParams.set('pv_codigo', student)
-      url.searchParams.set('pv_semana_ini', start)
-      url.searchParams.set('pv_semana_fim', end)
 
-      const response = await session.get(url)
-      if (!response.ok) throw new Error(`Sigarra schedule returned ${response.status}`)
+      const body: unknown = await session.request('Sigarra schedule', (sigarra) =>
+        sigarra.student.getSchedule({
+          faculty: SIGARRA_FACULTY,
+          language: SIGARRA_LANGUAGE,
+          pv_codigo: student,
+          pv_semana_ini: start,
+          pv_semana_fim: end,
+        }),
+      )
 
       const enrollments: ScheduleEnrollment[] = []
-      for (const item of parseWeeklySchedule(await response.json())) {
+      for (const item of parseWeeklySchedule(body)) {
         // An item without a lesson type cannot be classified. Dropping it
         // silently would let a Sigarra contract change clear enrollments
         // while the refresh still reports success. Blank and whitespace-only

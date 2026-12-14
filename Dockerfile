@@ -12,6 +12,7 @@ WORKDIR /usr/src/tts
 COPY package.json bun.lock tsconfig.base.json ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/frontend/package.json apps/frontend/
+COPY packages/sigarra/package.json packages/sigarra/
 
 RUN bun install --frozen-lockfile --ignore-scripts --filter tts-be --filter tts-fe
 
@@ -23,6 +24,9 @@ WORKDIR /usr/src/tts/apps/backend
 COPY apps/backend/bunfig.toml apps/backend/tsconfig*.json apps/backend/prisma.config.ts apps/backend/.env.schema ./
 COPY apps/backend/src/ src/
 COPY apps/backend/migrations/ migrations/
+# The backend imports @tts/sigarra from source (the workspace symlink points here)
+COPY packages/sigarra/tsconfig.json /usr/src/tts/packages/sigarra/
+COPY packages/sigarra/src/ /usr/src/tts/packages/sigarra/src/
 
 # Generates src/infrastructure/database/contract.{json,d.ts} (git-ignored)
 RUN bun run contract:emit
@@ -44,6 +48,7 @@ WORKDIR /usr/src/tts
 COPY package.json bun.lock ./
 COPY apps/backend/package.json apps/backend/
 COPY apps/frontend/package.json apps/frontend/
+COPY packages/sigarra/package.json packages/sigarra/
 
 RUN bun install --frozen-lockfile --ignore-scripts --production --filter tts-be
 
@@ -60,6 +65,7 @@ COPY --from=backend-build /usr/src/tts/tsconfig.base.json /usr/src/tts/
 COPY --from=backend-build /usr/src/tts/apps/backend/package.json /usr/src/tts/apps/backend/bunfig.toml /usr/src/tts/apps/backend/tsconfig*.json /usr/src/tts/apps/backend/.env.schema ./
 # Includes the generated Prisma contract
 COPY --from=backend-build /usr/src/tts/apps/backend/src/ src/
+COPY --from=backend-build /usr/src/tts/packages/sigarra/ /usr/src/tts/packages/sigarra/
 
 USER bun
 

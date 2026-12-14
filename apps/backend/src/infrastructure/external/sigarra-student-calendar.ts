@@ -1,3 +1,5 @@
+import type { Sigarra } from '@tts/sigarra'
+
 import type { ScheduleEnrollment } from '@/domain/ports/schedule-sync'
 
 /**
@@ -7,11 +9,10 @@ import type { ScheduleEnrollment } from '@/domain/ports/schedule-sync'
  * one events read replaces the 22 weekly calls to `mob_hor_geral.estudante`,
  * which took ~45 s and did not fit in the API's proxy timeout.
  *
- * The page only renders the container when a period is selected
- * (`pv_periodos`); the URL it embeds still covers every period of the academic
- * year.
+ * The page (`student.getSchedulePage`) only renders the container when a period
+ * is selected (`pv_periodos`); the URL it embeds still covers every period of
+ * the academic year. The events read is `calendar.getStudentEvents`.
  */
-export const SIGARRA_STUDENT_SCHEDULE_PAGE = 'https://sigarra.up.pt/feup/pt/hor_geral.estudantes_view'
 
 const SIGARRA_HOST = 'sigarra.up.pt'
 
@@ -30,8 +31,49 @@ export type TrackedCalendarEvent = {
 export type StudentCalendarSource = {
   /** The events URL from the page, with the student's class allow-list. */
   url: URL
+  /** The same read as an SDK call for `calendar.getStudentEvents`. */
+  request: Sigarra.GetStudentEventsCalendarRequest
+  /** Query parameters of `url` beyond the ones `request` models, to send along unchanged. */
+  extraQuery: Record<string, string[]>
   /** `${occurrenceId}:${classId}` pairs the student is enrolled in. */
   allowedClasses: ReadonlySet<string>
+}
+
+const EVENTS_PATH = /^\/calendarios-api\/api\/v1\/events\/([\w-]+)\/student\/([\w-]+)\/$/
+
+const MODELED_QUERY = new Set(['academic_year', 'pv_turma_ocorr', 'period'])
+
+/**
+ * Takes the embedded events URL apart into the SDK's request. A URL of another
+ * shape is out of contract; the caller treats it like a page without one.
+ * Anything the request does not model is kept in `extraQuery`, so the call
+ * still asks Sigarra the question the page asked.
+ */
+function toEventsRequest(
+  url: URL,
+): { request: Sigarra.GetStudentEventsCalendarRequest; extraQuery: Record<string, string[]> } | null {
+  const path = url.pathname.match(EVENTS_PATH)
+  if (!path) return null
+
+  const academicYear = url.searchParams.get('academic_year')
+  const periods = url.searchParams.getAll('period')
+  if (!academicYear || ![academicYear, ...periods].every((value) => /^\d+$/.test(value))) return null
+
+  const extraQuery: Record<string, string[]> = {}
+  for (const key of new Set(url.searchParams.keys())) {
+    if (!MODELED_QUERY.has(key)) extraQuery[key] = url.searchParams.getAll(key)
+  }
+
+  return {
+    request: {
+      faculty: path[1]!,
+      nmec: path[2]!,
+      academic_year: Number(academicYear),
+      pv_turma_ocorr: url.searchParams.getAll('pv_turma_ocorr'),
+      period: periods.map(Number),
+    },
+    extraQuery,
+  }
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -80,7 +122,10 @@ export function parseStudentCalendarPage(html: string): StudentCalendarSource | 
     if (occurrenceId !== null && classId !== null) allowedClasses.add(`${occurrenceId}:${classId}`)
   }
 
-  return allowedClasses.size === 0 ? null : { url, allowedClasses }
+  if (allowedClasses.size === 0) return null
+
+  const events = toEventsRequest(url)
+  return events && { url, allowedClasses, ...events }
 }
 
 /**

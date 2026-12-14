@@ -5,6 +5,11 @@
 // adds the disposable iterator members), so the generated file fails to
 // typecheck. Runtime behaviour is identical; only the declared return types change.
 //
+// The same fallback class is also assigned to `typeof globalThis.Headers`, which
+// fails to typecheck wherever Bun's types are loaded: Bun's `Headers` has extra
+// members (`toJSON`, `count`, `getAll`) the fallback does not implement. The
+// fallback only runs where there is no global `Headers`, so the cast is safe.
+//
 // Retries: Fern retries every request twice by default, POSTs included, which can
 // replay non-idempotent calls such as the login or `finances.generateMbReference`.
 // Retries are made opt-in: the default becomes 0, while an explicit `maxRetries`
@@ -40,6 +45,10 @@ function patch(path: string, replacements: [from: string, to: string][]) {
 patch('core/fetcher/Headers.ts', [
   ['IterableIterator<[string, string]>', 'HeadersIterator<[string, string]>'],
   ['IterableIterator<string>', 'HeadersIterator<string>'],
+])
+
+patch('core/fetcher/Headers.ts', [
+  ['    };\n}\n\nexport { Headers };', '    } as unknown as typeof globalThis.Headers;\n}\n\nexport { Headers };'],
 ])
 
 patch('core/fetcher/requestWithRetries.ts', [['const DEFAULT_MAX_RETRIES = 2;', 'const DEFAULT_MAX_RETRIES = 0;']])

@@ -1,10 +1,4 @@
-export const SIGARRA_LOGIN_ENDPOINT = 'https://sigarra.up.pt/feup/pt/vld_validacao.validacao'
-
-// Sigarra's WAF rejects clients without a browser-like User-Agent.
-export const SIGARRA_USER_AGENT =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/91.0.4472.124 Safari/537.36'
-
-type Fetch = typeof fetch
+import { SIGARRA_FACULTY, SIGARRA_LANGUAGE, type Fetch, createSigarraClient, sigarraStatus } from './sigarra-client'
 
 /**
  * Signs in to Sigarra and returns the `Cookie` header to send on the following
@@ -28,18 +22,25 @@ export async function sigarraLogin({
   /** Optional request timeout, in milliseconds. */
   timeoutMs?: number
 }): Promise<string | null> {
-  const response = await fetchImpl(SIGARRA_LOGIN_ENDPOINT, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/x-www-form-urlencoded',
-      'User-Agent': SIGARRA_USER_AGENT,
-    },
-    body: new URLSearchParams({ p_user: username, p_pass: password }),
-    redirect: 'manual',
-    ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
-  })
+  // The cookies live on the login response itself, so a redirect must not be
+  // followed: the SDK does not expose `redirect`, and the intermediate
+  // response is the one carrying `Set-Cookie`.
+  const withoutRedirects = ((input, init) => fetchImpl(input, { ...init, redirect: 'manual' })) as Fetch
+  const sigarra = createSigarraClient({ fetch: withoutRedirects, timeoutMs })
 
-  const cookie = response.headers
+  let rawResponse
+  try {
+    ;({ rawResponse } = await sigarra.auth
+      .loginPage({ faculty: SIGARRA_FACULTY, language: SIGARRA_LANGUAGE, p_user: username, p_pass: password })
+      .withRawResponse())
+  } catch (error) {
+    // An error status carries no session cookie, so it reads as a rejection.
+    // Transport failures and timeouts still propagate.
+    if (sigarraStatus(error) !== null) return null
+    throw error
+  }
+
+  const cookie = rawResponse.headers
     .getSetCookie()
     .map((header) => header.split(';')[0])
     .join('; ')

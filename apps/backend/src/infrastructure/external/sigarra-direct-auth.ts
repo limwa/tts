@@ -5,21 +5,17 @@
 // the student's real name.
 
 import type { DevAuthenticator, DevIdentity } from '@/domain/ports/dev-authenticator'
-import { SIGARRA_USER_AGENT, sigarraLogin } from './sigarra-login'
-
-const SIGARRA_PROFILE_ENDPOINT = 'https://sigarra.up.pt/feup/pt/mob_fest_geral.perfil'
-
-type Fetch = typeof fetch
+import { SIGARRA_FACULTY, SIGARRA_LANGUAGE, type Fetch, createSigarraClient } from './sigarra-client'
+import { sigarraLogin } from './sigarra-login'
 
 async function fetchStudentName(fetchImpl: Fetch, nmec: string, cookieHeader: string): Promise<string | null> {
   try {
-    const url = `${SIGARRA_PROFILE_ENDPOINT}?pv_codigo=${encodeURIComponent(nmec)}`
-    const response = await fetchImpl(url, {
-      headers: { 'User-Agent': SIGARRA_USER_AGENT, Cookie: cookieHeader },
-    })
-    if (!response.ok) return null
-
-    const profile = (await response.json()) as { nome?: unknown }
+    const sigarra = createSigarraClient({ fetch: fetchImpl, headers: { Cookie: cookieHeader } })
+    const profile = (await sigarra.student.getProfile({
+      faculty: SIGARRA_FACULTY,
+      language: SIGARRA_LANGUAGE,
+      pv_codigo: nmec,
+    })) as { nome?: unknown }
     return typeof profile.nome === 'string' && profile.nome.trim() ? profile.nome.trim() : null
   } catch {
     // Name is best-effort — a scrape failure must not break the login.

@@ -71,6 +71,34 @@ describe('sigarra student calendar', () => {
     ).toBeNull()
   })
 
+  it('maps the events URL onto the SDK request, keeping repeated and unmodeled parameters', () => {
+    const source = parseStudentCalendarPage(pageWith(`${EVENTS_URL}&lang=pt&lang=en`))
+
+    expect(source!.request).toEqual({
+      faculty: 'feup',
+      nmec: STUDENT,
+      academic_year: 2026,
+      pv_turma_ocorr: source!.url.searchParams.getAll('pv_turma_ocorr'),
+      period: [1, 2],
+    })
+    expect(source!.request.pv_turma_ocorr).toHaveLength(6)
+    expect(source!.extraQuery).toEqual({ lang: ['pt', 'en'] })
+  })
+
+  it('treats an events URL the SDK request cannot model as out of contract', () => {
+    const query = '?academic_year=2026&pv_turma_ocorr=FEUP_587179_216294'
+
+    for (const url of [
+      `https://sigarra.up.pt/calendarios-api/api/v1/events/feup/uc/587179/${query}`,
+      `https://sigarra.up.pt/calendarios-api/api/v1/events/feup/student/${STUDENT}${query}`,
+      `https://sigarra.up.pt/calendarios-api/api/v1/events/feup/student/${STUDENT}/${query.replace('2026', 'soon')}`,
+      `https://sigarra.up.pt/calendarios-api/api/v1/events/feup/student/${STUDENT}/${query}&period=first`,
+      `https://sigarra.up.pt/calendarios-api/api/v1/events/feup/student/${STUDENT}/?pv_turma_ocorr=FEUP_587179_216294`,
+    ]) {
+      expect(parseStudentCalendarPage(pageWith(url))).toBeNull()
+    }
+  })
+
   it('rejects a payload without a data array', () => {
     expect(() => parseStudentCalendar({})).toThrow('data array')
     expect(() => parseStudentCalendar({ data: null })).toThrow('data array')

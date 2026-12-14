@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'bun:test'
 
 import { createSigarraDirectAuth } from '@/infrastructure/external/sigarra-direct-auth'
-import { SIGARRA_LOGIN_ENDPOINT } from '@/infrastructure/external/sigarra-login'
+
+const SIGARRA_LOGIN_ENDPOINT = 'https://sigarra.up.pt/feup/pt/vld_validacao.validacao'
 
 type FetchCall = { url: string; init?: RequestInit }
 
