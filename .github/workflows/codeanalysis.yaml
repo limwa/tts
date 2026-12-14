@@ -68,6 +68,11 @@ jobs:
       - name: Check formatting
         run: bun run format:check
 
+      # Fails on unused files, unused or unlisted dependencies and unresolved
+      # imports. Configured in knip.jsonc.
+      - name: Knip
+        run: bun run knip
+
   # The default test suite uses in-memory repositories. This job exercises the
   # Prisma-backed exchange repository against a seeded database, so the
   # transactional duplicate/replace logic is covered too.

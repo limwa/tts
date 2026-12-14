@@ -1,0 +1,55 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  // Ambient `.d.ts` files (generated env types, module declarations) are never imported by design.
+  // `.agents/` holds vendored agent skills. `apps/backend/legacy/` (deprecated Django code) is excluded by the workspace `project` globs.
+  "ignore": ["**/*.d.ts", ".agents/**"],
+  // CI gates on files, dependencies, binaries and unresolved imports. Unused exports and types are not
+  // reported: the two UI kits (`components/ui/` and `components/ui/new/`) deliberately export more than is
+  // used mid-migration, barrel files re-export on purpose, and ~170 findings are still pending cleanup.
+  // Drop this list to start reporting them.
+  "exclude": ["exports", "types", "nsExports", "nsTypes", "enumMembers", "classMembers", "duplicates"],
+  "workspaces": {
+    "apps/frontend": {
+      // The Vite plugin derives the app entry from `index.html`. `tests/` is a Create React App leftover
+      // with no runner configured; it is kept as an entry because the test tooling is reorganised in a
+      // separate PR.
+      "entry": ["tests/**/*.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"],
+      "ignore": [
+        // Disabled in `Header.tsx` (kept there as commented-out JSX), not removed.
+        "src/components/layout/DarkModeSwitch.tsx",
+        // Listed in docs/all-issues-guide.md (issue F-5) as the files to migrate to the unified exchanges endpoint.
+        "src/hooks/useSentRequests.tsx",
+        "src/hooks/useReceivedRequests.tsx",
+      ],
+      "ignoreDependencies": [
+        // The npm polyfill, imported as `buffer`; knip mistakes it for the Node builtin.
+        "buffer",
+        // Loaded from `src/app.css` (`@import` / `@plugin`), which knip does not follow.
+        "tailwindcss",
+        "tailwindcss-animate",
+        // Never imported, but `ui/new/popover.tsx` and `ui/new/tooltip.tsx` infer return types from
+        // `@floating-ui/react` that name it, so `tsc` fails (TS2883) when it is not a direct dependency.
+        "@floating-ui/react-dom",
+        // Test tooling stays untouched until the test reorganisation PR lands.
+        "@testing-library/user-event",
+      ],
+      "ignoreUnresolved": [
+        // `src/@types/index.d.ts`, resolved by tsc through the `@/*` path alias; knip skips `.d.ts` files.
+        "@/@types",
+      ],
+    },
+    "apps/backend": {
+      "entry": ["src/main.ts", "src/scripts/*.ts", "scripts/*.ts", "tests/**/*.ts", "migrations/**/*.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts", "tests/**/*.ts", "migrations/**/*.ts"],
+      // Invoked as `varlock run -- tsx ...` in package.json scripts, which knip does not parse.
+      "ignoreDependencies": ["tsx"],
+    },
+    "packages/sigarra": {
+      "entry": ["scripts/*.ts"],
+      "project": ["src/**/*.ts", "scripts/**/*.ts"],
+      // Fern output; regenerated, never edited by hand.
+      "ignore": ["src/generated/**"],
+    },
+  },
+}
