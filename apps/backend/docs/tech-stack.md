@@ -70,15 +70,15 @@
 
 **How it works:**
 
-Prisma 8 is _contract-first_. You write a `contract.prisma` file describing your models, run `contract emit` to generate the runtime artefacts, and then use the `db` client in your app. Migrations are planned from the diff between your contract and the database.
+Prisma 8 is _contract-first_. You write a `contract.prisma` file describing your models, run `contract emit` to generate the runtime artefacts (committed alongside it), and then use the `db` client in your app. Migrations are planned from the diff between your contract and the database.
 
 **Setup (already done in this repo):**
 
 ```
 src/infrastructure/database/
 ├── contract.prisma   ← your schema, edit this
-├── contract.json     ← generated, do not edit
-├── contract.d.ts     ← generated, do not edit
+├── contract.json     ← generated, committed, do not edit
+├── contract.d.ts     ← generated, committed, do not edit
 ├── prisma.ts         ← singleton client, import from here
 └── repositories/     ← map Prisma rows to domain entities here
 ```
@@ -97,7 +97,7 @@ bun run db:init
 **Every schema change:**
 
 ```bash
-bun run contract:emit                            # re-generate after editing contract.prisma
+bun run contract:emit                            # re-generate after editing contract.prisma, and commit the result
 bun run migration:plan -- --name <slug>          # plan the migration
 bun run migrate                                  # apply it
 ```

@@ -34,13 +34,17 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # The Prisma contract (contract.json + contract.d.ts) is git-ignored and
-      # generated, so it must be emitted before anything that imports the client.
-      # `bun run typecheck` also does this, but making the step explicit keeps CI
-      # honest: the typecheck below always runs against the current contract.
-      - name: Emit Prisma contract
+      # contract.json and contract.d.ts are generated from contract.prisma but
+      # committed, so a pull always brings them up to date. This fails when
+      # contract.prisma changed without re-emitting them.
+      - name: Check the Prisma contract is up to date
         working-directory: apps/backend
-        run: bun run contract:emit
+        run: |
+          bun run contract:emit
+          if ! git diff --exit-code -- src/infrastructure/database/contract.json src/infrastructure/database/contract.d.ts; then
+            echo "::error::contract.json / contract.d.ts do not match contract.prisma. Run \`bun run contract:emit\` in apps/backend and commit the result."
+            exit 1
+          fi
 
       - name: Typecheck backend
         working-directory: apps/backend
@@ -49,7 +53,7 @@ jobs:
       # The tests are the only thing that boots `createApp()`, so they are the
       # only step that can catch runtime breakage — a module-resolution or
       # wiring regression typechecks cleanly and still fails at boot. They
-      # need the generated contract, which the emit step above provides.
+      # need the generated contract, which is committed.
       - name: Test backend
         working-directory: apps/backend
         run: bun run test

@@ -7,6 +7,8 @@
     ".agents/skills/**",
     "apps/backend/legacy/**",
     "apps/backend/src/env.d.ts",
+    "apps/backend/src/infrastructure/database/contract.d.ts",
+    "apps/backend/src/infrastructure/database/contract.json",
     "apps/frontend/src/env.d.ts",
     "packages/sigarra/src/generated"
   ]

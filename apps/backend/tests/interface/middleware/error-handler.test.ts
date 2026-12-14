@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, spyOn } from 'bun:test'
 
 import { status, t } from 'elysia'
 
@@ -91,14 +91,13 @@ type HttpResult = Awaited<ReturnType<typeof get>>
 
 /** Runs `fn` with `console.error` captured, for the branches that log. */
 const captureConsole = async (fn: () => Promise<HttpResult>) => {
-  const logged: string[] = []
-  const consoleError = console.error
-  console.error = (...args: unknown[]) => logged.push(args.map(String).join(' '))
+  const consoleError = spyOn(console, 'error').mockImplementation(() => {})
 
   try {
-    return { response: await fn(), logged }
+    const response = await fn()
+    return { response, logged: consoleError.mock.calls.map((args) => args.map(String).join(' ')) }
   } finally {
-    console.error = consoleError
+    consoleError.mockRestore()
   }
 }
 
@@ -237,9 +236,10 @@ describe('error handler', () => {
   })
 
   it('an unmapped status keeps its status but answers internal-error', async () => {
-    const { status: result, body } = await get('/status-unmapped')
+    const { response, logged } = await captureConsole(() => get('/status-unmapped'))
 
-    expect(result).toBe(429)
-    expect(body).toEqual({ error: 'Request failed', code: ErrorCode.internalError })
+    expect(response.status).toBe(429)
+    expect(response.body).toEqual({ error: 'Request failed', code: ErrorCode.internalError })
+    expect(logged).toEqual(['Unhandled status 429 with no error body'])
   })
 })

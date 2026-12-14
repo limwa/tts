@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'bun:test'
+import { describe, expect, it, spyOn } from 'bun:test'
 
 import {
   createSigarraScheduleSync,
@@ -6,6 +6,18 @@ import {
   semesterFor,
   semesterWeeks,
 } from '@/infrastructure/external/sigarra-schedule-sync'
+
+/** Silences `console.warn` for `fn` and returns the warnings it logged, so a fallback is asserted instead of printed. */
+async function captureWarnings(fn: () => Promise<void>) {
+  const warn = spyOn(console, 'warn').mockImplementation(() => {})
+
+  try {
+    await fn()
+    return warn.mock.calls
+  } finally {
+    warn.mockRestore()
+  }
+}
 
 const date = (value: string) => new Date(`${value}T00:00:00Z`)
 
@@ -517,9 +529,14 @@ describe('sigarra calendar schedule sync', () => {
       now: () => date('2026-02-15'),
     })
 
-    await expect(sync.fetchEnrollments('202012345')).resolves.toEqual([
-      { occurrenceId: 111, occurrenceYear: 2025, className: '1LEIC01' },
-    ])
+    // The bare page has no calendar source, so this read walks the weekly schedule.
+    const warnings = await captureWarnings(async () => {
+      await expect(sync.fetchEnrollments('202012345')).resolves.toEqual([
+        { occurrenceId: 111, occurrenceYear: 2025, className: '1LEIC01' },
+      ])
+    })
+
+    expect(warnings).toHaveLength(1)
     expect(pageRequests[0]!.searchParams.get('pv_ano_lectivo')).toBe('2025')
     expect(pageRequests[0]!.searchParams.get('pv_periodos')).toBe('2')
   })
@@ -538,9 +555,15 @@ describe('sigarra calendar schedule sync', () => {
       now: () => date('2026-09-15'),
     })
 
-    await expect(sync.fetchEnrollments('202012345')).resolves.toEqual([
-      { occurrenceId: 111, occurrenceYear: 2026, className: '1LEIC01' },
-    ])
+    const warnings = await captureWarnings(async () => {
+      await expect(sync.fetchEnrollments('202012345')).resolves.toEqual([
+        { occurrenceId: 111, occurrenceYear: 2026, className: '1LEIC01' },
+      ])
+    })
+
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]![0]).toBe('Sigarra calendar sync failed; falling back to the weekly schedule walk:')
+    expect(String(warnings[0]![1])).toMatch(/no calendar source URL/)
     expect(pageRequests).toHaveLength(1)
     expect(eventRequests).toHaveLength(0)
     expect(weeklyRequests).toHaveLength(22)
@@ -560,7 +583,13 @@ describe('sigarra calendar schedule sync', () => {
       now: () => date('2026-09-15'),
     })
 
-    await expect(sync.fetchEnrollments('202012345')).resolves.toEqual([])
+    const warnings = await captureWarnings(async () => {
+      await expect(sync.fetchEnrollments('202012345')).resolves.toEqual([])
+    })
+
+    expect(warnings).toHaveLength(1)
+    expect(warnings[0]![0]).toBe('Sigarra calendar sync failed; falling back to the weekly schedule walk:')
+    expect(String(warnings[0]![1])).toMatch(/calendar returned 500/)
     expect(eventRequests).toHaveLength(1)
     expect(weeklyRequests).toHaveLength(22)
   })

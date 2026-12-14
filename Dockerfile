@@ -24,9 +24,6 @@ COPY apps/backend/bunfig.toml apps/backend/tsconfig*.json apps/backend/prisma.co
 COPY apps/backend/src/ src/
 COPY apps/backend/migrations/ migrations/
 
-# Generates src/infrastructure/database/contract.{json,d.ts} (git-ignored)
-RUN bun run contract:emit
-
 # backend-dev
 FROM backend-build AS backend-dev
 
