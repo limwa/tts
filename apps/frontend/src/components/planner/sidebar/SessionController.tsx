@@ -3,6 +3,7 @@ import Refresh from './sessionController/Refresh'
 import CollaborativeSession from './sessionController/CollaborativeSession'
 import DevMode from '../../ui/DevMode'
 import { PlannerCoursePicker } from './sessionController/PlannerCoursePicker'
+import { collabSessionsEnabled } from '../../../config/features'
 /**
  * Sidebar with all the main schedule interactions
  */
@@ -11,9 +12,11 @@ const SessionController = () => {
     <div className="flex w-full gap-1">
       <PlannerCoursePicker />
       <Refresh />
-      <DevMode>
-        <CollaborativeSession />
-      </DevMode>
+      {collabSessionsEnabled && (
+        <DevMode>
+          <CollaborativeSession />
+        </DevMode>
+      )}
       <Export />
     </div>
   )

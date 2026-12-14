@@ -1,5 +1,6 @@
 import { io, Socket } from 'socket.io-client'
 import backendApi from './backend'
+import { collabSessionsEnabled } from '../config/features'
 
 type SocketConfig = {
   url: string
@@ -85,6 +86,10 @@ class SessionsSocket {
   }
 
   async connect(participantName: string): Promise<SessionsSocket> {
+    if (!collabSessionsEnabled) {
+      return Promise.reject(new Error('Collaborative sessions are disabled (VITE_APP_COLLAB_SESSIONS)'))
+    }
+
     return new Promise((resolve, reject) => {
       const query = {
         ...(this.sessionId ? { session_id: this.sessionId } : {}),
