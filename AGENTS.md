@@ -183,7 +183,7 @@ Dependencies point inward. Domain must never import from Application, Interface,
 
 **Backend repository tests**:
 
-- Query and mutation semantics live in `tests/integration/` against real PostgreSQL: run `bun run test:db` (needs `bun run db:seed:demo`); the default `bun run test` skips them, and CI's `db-tests` job runs them.
+- Query and mutation semantics live in `tests/integration/` against real PostgreSQL: run `bun run test:db`, which starts a throwaway `postgres:16` container (testcontainers; needs Docker or Podman, nothing else to set up), seeds it and removes it afterwards, so it never touches your dev DB; the default `bun run test` skips them, and CI's `db-tests` job runs them.
 - Cover filters, joins, ordering, pagination, transactions/locks, rollback and cascades there — not only through route fakes.
 - A fake in `tests/interface/routes/support/` must not be the only owner of a repository rule. If the fake implements filtering, sorting, dedupe, joins or a state transition, the real rule needs DB coverage or the fake must stop implementing it.
 - Route tests assert HTTP behaviour and that the route forwards the right input; they do not re-prove the fake's query semantics.
