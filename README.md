@@ -39,7 +39,7 @@ This repository is a **Bun workspace monorepo** with two apps and a shared packa
   curl -fsSL https://bun.sh/install | bash
   ```
 - **[Docker](https://www.docker.com/) + Docker Compose** — runs the local PostgreSQL database
-  (and the optional containerized apps).
+  (and the optional containerized apps) and the throwaway database of `bun run test:db`; Podman works too.
 - _(Optional)_ **[devenv](https://devenv.sh) / Nix** — the repo ships a `devenv.nix` + `.envrc`
   that provide Node 22, Bun and corepack. If you use `direnv`, run `direnv allow` once.
 
@@ -106,17 +106,16 @@ bunx varlock load          # run from inside apps/backend or apps/frontend
 
 ### Backend — `apps/backend/.env`
 
-| Variable                                | Default                               | Notes                                                                               |
-| --------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------- |
-| `DATABASE_URL`                          | `postgresql://tts:tts@localhost:5434` | Matches the Docker Compose database.                                                |
-| `TEST_DATABASE_URL`                     | empty (`<database>_test`)             | Database `bun run test:db` resets and seeds. See [Database tests](#database-tests). |
-| `ADMIN_UP`                              | `up2026xxxxx`                         | **Set to your own NMEC.** Seeded as the demo admin by `db:seed:demo`.               |
-| `ADMIN_ROLE`                            | `ADMIN`                               | `USER` \| `ADMIN` \| `SUPERUSER`.                                                   |
-| `PORT`                                  | `3000`                                | Backend port.                                                                       |
-| `FRONTEND_URL` / `ALLOWED_ORIGINS`      | `http://localhost:3100`               | Post-login target and credentialed-CORS allowlist.                                  |
-| `DEV_LOGIN_ENABLED`                     | `true`                                | Enables username/password dev login; forced off when `NODE_ENV=production`.         |
-| `SIGARRA_USERNAME` / `SIGARRA_PASSWORD` | empty                                 | Sigarra account for the dev login and the schedule refresh (any env).               |
-| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | empty                                 | Needed only for real Sigarra OIDC login.                                            |
+| Variable                                | Default                               | Notes                                                                       |
+| --------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------- |
+| `DATABASE_URL`                          | `postgresql://tts:tts@localhost:5434` | Matches the Docker Compose database.                                        |
+| `ADMIN_UP`                              | `up2026xxxxx`                         | **Set to your own NMEC.** Seeded as the demo admin by `db:seed:demo`.       |
+| `ADMIN_ROLE`                            | `ADMIN`                               | `USER` \| `ADMIN` \| `SUPERUSER`.                                           |
+| `PORT`                                  | `3000`                                | Backend port.                                                               |
+| `FRONTEND_URL` / `ALLOWED_ORIGINS`      | `http://localhost:3100`               | Post-login target and credentialed-CORS allowlist.                          |
+| `DEV_LOGIN_ENABLED`                     | `true`                                | Enables username/password dev login; forced off when `NODE_ENV=production`. |
+| `SIGARRA_USERNAME` / `SIGARRA_PASSWORD` | empty                                 | Sigarra account for the dev login and the schedule refresh (any env).       |
+| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | empty                                 | Needed only for real Sigarra OIDC login.                                    |
 
 `ADMIN_UP` is stored as bare digits internally, so `up202207150` and `202207150` are the same
 account. See [`apps/backend/.env.schema`](./apps/backend/.env.schema) for the full, commented list
@@ -282,33 +281,26 @@ still reports, so reschedules do not accumulate ghost lessons. Re-running it is 
 ### Database tests
 
 `bun run test:db` (in `apps/backend`) runs the repository suites in `tests/integration` against real
-PostgreSQL. They expect the pristine `db:seed:demo` state, so they run in a **database of their own**
-and never touch the one you develop in. Each run drops and recreates the schemas inside the test
-database, creates the tables from the contract (`db:init`), seeds the demo data and runs the suites
-with `DATABASE_URL` pointing at it. Extra arguments go to `bun test`:
-`bun run test:db -- -t 'admin enrollment'`.
+PostgreSQL. They expect the pristine `db:seed:demo` state, so each run starts a throwaway
+`postgres:16` container ([testcontainers](https://node.testcontainers.org/)), creates the tables
+(`db:init`), seeds the demo data, runs the suites against it and removes the container, even when
+the tests fail or you press Ctrl-C. It never connects to the database you develop in, whatever
+`DATABASE_URL` says. Extra arguments go to `bun test`: `bun run test:db -- -t 'admin enrollment'`.
 
-The test database is `TEST_DATABASE_URL`; when it is empty it is `DATABASE_URL` with `_test` added to the
-database name (`tts` → `tts_test`). The script refuses to run when it is not a loopback database,
-resolves to the same database as `DATABASE_URL`, or has a name without `test` in it. It never connects
-to the development database.
+The only requirement is a running Docker-compatible engine (Docker or Podman); there is nothing to
+create or configure. Expect about ten seconds of start-up per run, plus a one-off image pull.
 
-Create the test database once per machine:
+**Podman**: testcontainers finds the engine through `DOCKER_HOST`, or `/var/run/docker.sock`. Enable
+Podman's API socket and, unless `/var/run/docker.sock` already points at it (as the
+`podman-docker` package arranges), point `DOCKER_HOST` at it:
 
-- **Docker Compose**: nothing to do. The `tts` role is a superuser, so `test:db` creates `tts_test` on
-  its first run (or by hand: `docker compose exec postgres createdb -U tts tts_test`).
-- **devenv**: the `tts` role cannot create databases, but your own OS user is the cluster superuser.
-  On an existing cluster create it by hand (devenv only runs `initialDatabases` when it first
-  initialises the data directory):
+```bash
+systemctl --user enable --now podman.socket          # rootless; `sudo systemctl enable --now podman.socket` for rootful
+export DOCKER_HOST="unix://$XDG_RUNTIME_DIR/podman/podman.sock"
+```
 
-  ```bash
-  psql -h "$PGHOST" -U "$USER" -d postgres -c 'CREATE DATABASE tts_test OWNER tts'
-  ```
-
-  For a fresh data directory, list it in `initialDatabases` in `devenv.nix` as well:
-  `{ name = "tts_test"; user = "tts"; pass = "tts"; }` next to the `tts` entry.
-
-- **Any other PostgreSQL**: `createdb tts_test` as a user that may, owned by the role in `DATABASE_URL`.
+Nothing else was needed on Podman 6.2, rootful or rootless: testcontainers' cleanup helper (Ryuk)
+runs without extra configuration.
 
 ### Changing the schema
 
@@ -454,7 +446,7 @@ bun run test                # run tests (bun test)
 bun run test:watch          # tests in watch mode
 bun run test:coverage       # tests with coverage
 bun run test:regression     # only regression tests (#<issue>)
-bun run test:db             # repository tests against their own database (TEST_DATABASE_URL)
+bun run test:db             # repository tests in a throwaway postgres container
 bun run typecheck           # contract:emit + tsc
 bun run lint                # oxlint
 bun run contract:emit       # regenerate contract.json + contract.d.ts

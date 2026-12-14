@@ -16,10 +16,9 @@
 
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
+import { isIP } from 'node:net'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-
-import { nonLoopbackHost } from './lib/local-database.ts'
 
 const BACKEND_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const DRY_RUN = process.argv.includes('--dry-run') || process.argv.includes('-n')
@@ -246,6 +245,42 @@ function describeDatabase(): string | null {
   }
 }
 
+function databaseHosts(): string[] | null {
+  const raw = process.env.DATABASE_URL
+  if (!raw) return null
+
+  try {
+    const url = new URL(raw)
+    // `pg-connection-string` lets a query parameter override the URL host, so
+    // the guard must inspect both forms.
+    return [url.hostname, ...url.searchParams.getAll('host'), ...url.searchParams.getAll('hostaddr')].filter(
+      (host) => host.trim() !== '',
+    )
+  } catch {
+    return null
+  }
+}
+
+function isLoopbackHost(value: string): boolean {
+  const host = value
+    .trim()
+    .toLowerCase()
+    .replace(/^\[|\]$/g, '')
+    .replace(/\.$/, '')
+  if (host === 'localhost' || host === '0.0.0.0') return true
+  if (host.startsWith('/')) return true // Unix socket path.
+
+  if (isIP(host) === 4) return host.startsWith('127.')
+  if (isIP(host) === 6) return host === '::1' || host.startsWith('::ffff:127.')
+  return false
+}
+
+function nonLoopbackHost(): string | null {
+  const hosts = databaseHosts()
+  if (!hosts) return null
+  return hosts.find((host) => !isLoopbackHost(host)) ?? null
+}
+
 function plural(count: number, singular: string, pluralForm = `${singular}s`): string {
   return `${count} ${count === 1 ? singular : pluralForm}`
 }
@@ -288,7 +323,7 @@ function main(): void {
   if (database) console.log(`  ${dim('database')}  ${database}`)
   console.log()
 
-  const remoteHost = nonLoopbackHost(process.env.DATABASE_URL)
+  const remoteHost = nonLoopbackHost()
   if (remoteHost) {
     console.error(`${red('✗')} DATABASE_URL points at ${remoteHost}, which is not a loopback address.`)
     console.error('  db:sync only migrates the local development database.')

@@ -75,25 +75,6 @@ jobs:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     name: Database tests
-    env:
-      DATABASE_URL: postgresql://tts:tts@localhost:5432/tts
-      # test:db creates this database (the service user is a superuser), resets it and seeds it.
-      TEST_DATABASE_URL: postgresql://tts:tts@localhost:5432/tts_test
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: tts
-          POSTGRES_PASSWORD: tts
-          POSTGRES_DB: tts
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U tts -d tts"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -115,10 +96,7 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Emit Prisma contract
-        working-directory: apps/backend
-        run: bun run contract:emit
-
+      # test:db starts its own postgres:16 container, prepares it and removes it.
       - name: Run database tests
         working-directory: apps/backend
         run: bun run test:db
