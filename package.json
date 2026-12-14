@@ -12,10 +12,12 @@
     "lint:fix": "oxlint . --fix",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
+    "knip": "knip",
     "postinstall": "prisma skills sync || exit 0"
   },
   "devDependencies": {
     "husky": "^9.1.7",
+    "knip": "^5.88.1",
     "oxfmt": "^0.71.0",
     "oxlint": "^1.86.0",
     "prisma": "8.0.0-rc.22"

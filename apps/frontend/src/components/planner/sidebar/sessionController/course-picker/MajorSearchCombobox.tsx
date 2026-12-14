@@ -1,5 +1,5 @@
 import { useState, useContext } from 'react'
-import { CheckIcon, ChevronUpDownIcon } from '@heroicons//react/24/solid'
+import { CheckIcon, ChevronUpDownIcon } from '@heroicons/react/24/solid'
 import { Major } from '../../../../../@types'
 import MajorContext from '../../../../../contexts/MajorContext'
 import { cn } from '../../../../../utils'

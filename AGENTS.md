@@ -33,6 +33,7 @@ bun run lint             # Lint both apps
 bun run lint:fix         # Lint + auto-fix
 bun run format           # Format both apps
 bun run format:check     # Check formatting only
+bun run knip             # Find unused files/dependencies (config: knip.jsonc; also runs in CI)
 ```
 
 ### Backend (`apps/backend`)
@@ -217,7 +218,6 @@ React Context API with `CombinedProvider` pattern:
 - **MajorContext**: Available majors
 - **CourseContext**: Picked courses
 - **ScheduleContext**: Current schedule data
-- **PreviewContext**: Preview mode state
 - **CollabSessionContext**: Collaborative session state
 - **CoursePickerContext / ClassSelectorContext**: Selection state
 
