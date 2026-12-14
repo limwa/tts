@@ -1,30 +1,34 @@
 # End-to-end smoke tests
 
 [Playwright](https://playwright.dev) drives a real Chromium against the real backend and frontend, both booted by
-Playwright's `webServer` on dedicated ports (backend `3200`, frontend `3210`, never the dev ports `3000`/`3100`)
-against a dedicated, seeded PostgreSQL database. Servers are never reused (`reuseExistingServer: false`).
+Playwright's `webServer` on dedicated ports (backend `3200`, frontend `3210`, never the dev ports `3000`/`3100`).
+Servers are never reused (`reuseExistingServer: false`).
 
 Why Playwright: first-class multi-server start-up (`webServer`), auto-waiting locators, traces for CI failures, and
 it runs the same way locally and in GitHub Actions.
 
+## The database
+
+`test:e2e` runs Playwright through [`apps/backend/scripts/with-test-db.ts`](../apps/backend/scripts/with-test-db.ts),
+the same runner as `bun run test:db`. It starts a fresh `postgres:16` container (testcontainers), creates the tables
+and seeds the demo data, runs Playwright with `DATABASE_URL` pointing at the container (the backend `webServer`
+inherits it), and removes the container afterwards, even when tests fail or you press Ctrl-C. Your dev database is
+never touched, and there is nothing to create or configure. The only requirement is a running Docker-compatible
+engine (Docker or Podman); see the Podman notes under "Database tests" in the root README.
+
+Running `playwright test` directly is refused, because the backend would then use the `DATABASE_URL` from your `.env`.
+
 ## Run it
 
 ```bash
-# 1. a dedicated database (NOT the default `tts` dev database: seeding truncates every table)
-export E2E_DATABASE_URL='postgresql://tts:tts@localhost:5432/tts_e2e'
-
-# 2. one-off per database: schema + demo seed
-bun run --cwd e2e db:prepare
-
-# 3. one-off per machine: a browser
+# one-off per machine: a browser
 (cd e2e && bunx playwright install chromium)   # not on NixOS, see below
 
-# 4. run
-bun run test:e2e            # from the repo root
+bun run test:e2e                      # from the repo root (or `bun run test:e2e` inside e2e/)
+bun run test:e2e -- --grep health     # extra arguments go to Playwright
 ```
 
-`E2E_BACKEND_PORT` / `E2E_FRONTEND_PORT` override the ports. The suite refuses to start without `E2E_DATABASE_URL`,
-and `db:prepare` and the suite refuse a database called `tts`.
+`E2E_BACKEND_PORT` / `E2E_FRONTEND_PORT` override the ports (they cannot be 3000 or 3100).
 
 The backend runs with the Sigarra and OIDC credentials blanked, so the suite never reaches the real Sigarra. The
 frontend is a production-style `vite build` + `vite preview` with the backend URL baked in.
@@ -56,6 +60,6 @@ journey goes through `journey`, so nothing else changes.
 
 ## CI
 
-The `e2e` job in `.github/workflows/codeanalysis.yaml` starts Postgres 16, runs `db:prepare`, installs Chromium with
-`bunx playwright install --with-deps chromium`, runs the suite and uploads `playwright-report/` and `test-results/`
-(traces) when it fails.
+The `e2e` job in `.github/workflows/codeanalysis.yaml` installs Chromium with
+`bunx playwright install --with-deps chromium`, runs `bun run test:e2e` (the GitHub runner's Docker provides the
+throwaway database, like the `db-tests` job) and uploads `playwright-report/` and `test-results/` (traces) when it fails.

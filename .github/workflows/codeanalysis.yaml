@@ -101,29 +101,12 @@ jobs:
         working-directory: apps/backend
         run: bun run test:db
 
-  # Boots the real backend and frontend against a seeded database and drives the
+  # Boots the real backend and frontend against a throwaway seeded database and drives the
   # app in headless Chromium (Playwright, see e2e/README.md).
   e2e:
     if: github.event.pull_request.draft == false
     runs-on: ubuntu-latest
     name: End-to-end smoke tests
-    env:
-      E2E_DATABASE_URL: postgresql://tts:tts@localhost:5432/tts_e2e
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: tts
-          POSTGRES_PASSWORD: tts
-          POSTGRES_DB: tts_e2e
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U tts -d tts_e2e"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
 
     steps:
       - name: Checkout repository
@@ -145,18 +128,11 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      - name: Emit Prisma contract
-        working-directory: apps/backend
-        run: bun run contract:emit
-
-      - name: Initialize and seed database
-        working-directory: e2e
-        run: bun run db:prepare
-
       - name: Install Playwright Chromium
         working-directory: e2e
         run: bunx playwright install --with-deps chromium
 
+      # test:e2e starts its own postgres:16 container (with-test-db.ts), seeds it and removes it.
       - name: Run end-to-end tests
         working-directory: e2e
         run: bun run test:e2e

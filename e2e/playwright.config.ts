@@ -1,9 +1,15 @@
 import { defineConfig, devices } from '@playwright/test'
 
-import { BACKEND_PORT, BACKEND_URL, FRONTEND_PORT, FRONTEND_URL, requireDatabaseUrl } from './support/env'
+import { BACKEND_PORT, BACKEND_URL, FRONTEND_PORT, FRONTEND_URL } from './support/env'
 
-const DATABASE_URL = requireDatabaseUrl()
 const isCI = !!process.env.CI
+
+// `test:e2e` runs Playwright through apps/backend/scripts/with-test-db.ts, which starts a throwaway,
+// seeded postgres container and sets DATABASE_URL (and RUN_DB_TESTS=1) for this process. Started
+// any other way, the backend below would fall back to the DATABASE_URL in your .env: the dev database.
+if (process.env.RUN_DB_TESTS !== '1') {
+  throw new Error('Run the suite with `bun run test:e2e`: it provides the throwaway database (see e2e/README.md).')
+}
 
 export default defineConfig({
   testDir: './tests',
@@ -17,7 +23,7 @@ export default defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
 
-  // Both servers run on dedicated ports against the dedicated database, and are
+  // Both servers run on dedicated ports (the backend against the throwaway database), and are
   // never reused: attaching to whatever already listens there could point the
   // suite at a developer's dev server (3000/3100) or a stale build.
   webServer: [
@@ -30,9 +36,9 @@ export default defineConfig({
       // SIGTERM (not the default SIGKILL) lets the wrapper processes stop their children.
       gracefulShutdown: { signal: 'SIGTERM', timeout: 10_000 },
       timeout: 120_000,
+      // DATABASE_URL is inherited from the runner: the throwaway container.
       env: {
         PORT: String(BACKEND_PORT),
-        DATABASE_URL,
         FRONTEND_URL,
         ALLOWED_ORIGINS: FRONTEND_URL,
         OIDC_REDIRECT_URI: `${BACKEND_URL}/v1/auth/callback`,

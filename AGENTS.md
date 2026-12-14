@@ -73,8 +73,7 @@ bun run generate         # Regenerate src/generated from openapi.json (needs Doc
 ### End-to-end tests (`e2e`)
 
 ```bash
-bun run test:e2e                  # Playwright smoke suite (needs E2E_DATABASE_URL, see e2e/README.md)
-bun run --cwd e2e db:prepare      # init + seed the dedicated E2E database
+bun run test:e2e                  # Playwright smoke suite against a throwaway postgres container (needs Docker/Podman, see e2e/README.md)
 ```
 
 ### Docker
