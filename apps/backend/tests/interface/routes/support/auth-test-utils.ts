@@ -42,6 +42,7 @@ export function createTestAuthConfig(overrides: Partial<AuthConfig> = {}): AuthC
     allowedOrigins: ['http://localhost:3100'],
     secureCookies: false,
     devLoginEnabled: false,
+    devLoginAsEnabled: false,
     publicApiPrefix: '',
     devAccount: { username: '', password: '' },
     ...overrides,
@@ -85,6 +86,30 @@ export function createFakeSessions(user: AuthUser = TEST_USER): SessionRepositor
   return {
     issue: async () => {
       const token = `tok-${++next}`
+      tokens.set(token, user)
+      return token
+    },
+    resolve: async (token) => tokens.get(token) ?? null,
+    revoke: async (token) => {
+      tokens.delete(token)
+    },
+  }
+}
+
+/**
+ * A `SessionRepository` whose tokens remember who they were issued for, so a
+ * test can sign in as different users and see each one come back from `resolve`.
+ * `users` is the whole population; `issue` for anyone else throws.
+ */
+export function createFakeUserSessions(users: AuthUser[]): SessionRepository {
+  const tokens = new Map<string, AuthUser>()
+  let next = 0
+
+  return {
+    issue: async (userId) => {
+      const user = users.find((candidate) => candidate.id === userId)
+      if (!user) throw new Error(`createFakeUserSessions: no user ${userId}`)
+      const token = `user-tok-${++next}`
       tokens.set(token, user)
       return token
     },

@@ -2,6 +2,7 @@ import { Elysia, t } from 'elysia'
 import { createBeginLogin } from '@/application/use-cases/auth/begin-login'
 import { createCompleteLogin, InvalidOidcStateError } from '@/application/use-cases/auth/complete-login'
 import { createDevLogin } from '@/application/use-cases/auth/dev-login'
+import { createDevLoginAs } from '@/application/use-cases/auth/dev-login-as'
 import { createLogout } from '@/application/use-cases/auth/logout'
 import type { AuthConfig } from '@/core/config/auth'
 import type { DevAuthenticator } from '@/domain/ports/dev-authenticator'
@@ -35,6 +36,7 @@ export type AuthRoutesDeps = {
  *   GET  /login      — redirect to Sigarra (prod / federated)
  *   GET  /callback   — Sigarra redirects back; set the session cookie
  *   POST /dev-login  — dev-only Sigarra username/password login
+ *   POST /dev-login/as — dev-only login as an existing user, no Sigarra check
  *   POST /logout     — clear the session
  *   GET  /me         — requires session (or 401 ApiError)
  */
@@ -55,6 +57,11 @@ export const authRoutes = ({ provider, users, sessions, sigarraDirect, config }:
     sessions,
     authenticator: sigarraDirect,
     credentials: config.devAccount,
+    sessionTtlMs: config.sessionTtlSeconds * 1000,
+  })
+  const devLoginAs = createDevLoginAs({
+    users,
+    sessions,
     sessionTtlMs: config.sessionTtlSeconds * 1000,
   })
   const logout = createLogout({ sessions })
@@ -228,6 +235,47 @@ export const authRoutes = ({ provider, users, sessions, sigarraDirect, config }:
             tags: ['auth'],
             summary: 'Dev login',
             description: 'Non-production only; hidden with a 404 when dev login is disabled.',
+          },
+        },
+      )
+      .post(
+        '/dev-login/as',
+        async ({ body, cookie, status }) => {
+          // Dev-only: absent in production (see AuthConfig.devLoginAsEnabled).
+          if (!config.devLoginAsEnabled) {
+            return status(404, {
+              error: 'Not found',
+              code: ErrorCode.notFound,
+            })
+          }
+
+          const result = await devLoginAs(body.username)
+
+          if (!result.ok) {
+            return status(401, {
+              error: 'No user with that NMEC',
+              code: 'unknown-user',
+            })
+          }
+
+          cookie.session.value = result.token
+          applyCookiePreferences(cookie.session, config, config.sessionTtlSeconds)
+
+          return toSessionUser(result.user)
+        },
+        {
+          body: t.Object({ username: t.String({ minLength: 1 }) }),
+          cookie: t.Cookie({ session: t.Optional(t.String()) }),
+          response: {
+            200: sessionUser,
+            401: 'ApiError',
+            404: 'ApiError',
+          },
+          detail: {
+            tags: ['auth'],
+            summary: 'Dev login as an existing user',
+            description:
+              'Non-production only; hidden with a 404 when disabled. Signs in as an existing user with no Sigarra check.',
           },
         },
       )

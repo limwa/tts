@@ -135,6 +135,17 @@ export type CoercedEnvSchema = {
   DEV_LOGIN_ENABLED: boolean;
   
   /**
+   * **DEV_LOGIN_AS_ENABLED**  
+   * Enables `POST /v1/auth/dev-login/as`: sign in as any user that already exists in  
+   * the database (e.g. the `db:seed:demo` students and admin) with just their NMEC,  
+   * no Sigarra credentials. On by default for local dev; needs DEV_LOGIN_ENABLED, so  
+   * it is always off when NODE_ENV=production. Anyone who can reach the server can  
+   * become any user, so set it false on any shared, non-production deployment.  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M23%2023a7%207%200%201%201%207-7a7.01%207.01%200%200%201-7%207m0-12a5%205%200%201%200%205%205a5.006%205.006%200%200%200-5-5%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2216%22%20r%3D%227%22%20fill%3D%22%23808080%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  DEV_LOGIN_AS_ENABLED: boolean;
+  
+  /**
    * **PUBLIC_API_PREFIX**  
    * Path prefix the deployment mounts this service under. Niployments exposes it  
    * at `/api`, so production defaults this to `/api`; leave empty in local dev,  
@@ -162,11 +173,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_7ad91f77 = CoercedEnvSchema;
+type _CoercedEnvSchema_885dc143 = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_7ad91f77> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_7ad91f77, 'NODE_ENV' | 'PORT' | 'ADMIN_UP' | 'ADMIN_ROLE' | 'SESSION_TTL_DAYS' | 'COOKIE_SECURE' | 'DEV_LOGIN_ENABLED' | 'PUBLIC_API_PREFIX' | 'SIGARRA_USERNAME'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_885dc143> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_885dc143, 'NODE_ENV' | 'PORT' | 'ADMIN_UP' | 'ADMIN_ROLE' | 'SESSION_TTL_DAYS' | 'COOKIE_SECURE' | 'DEV_LOGIN_ENABLED' | 'DEV_LOGIN_AS_ENABLED' | 'PUBLIC_API_PREFIX' | 'SIGARRA_USERNAME'>> {}
 }
 
 
@@ -176,17 +187,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_7ad91f77 = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_885dc143 = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_7ad91f77 {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_885dc143 {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_7ad91f77 {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_885dc143 {}
   }
 }
