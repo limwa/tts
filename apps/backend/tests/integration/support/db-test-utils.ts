@@ -7,9 +7,20 @@ import { db } from '@/infrastructure/database/prisma'
 //
 // These tests need a seeded database (`bun run db:seed:demo`) and are opt-in,
 // so the default `bun run test` stays database-free. `bun run test:db` sets
-// `RUN_DB_TESTS=1`; without it every suite here is reported as skipped.
+// `RUN_DB_TESTS=1`; without it every suite here is reported as skipped, and a
+// notice says so (a bare "N skip" does not).
 export const RUN_DB_TESTS = process.env.RUN_DB_TESTS === '1'
 export const describeDb = RUN_DB_TESTS ? describe : describe.skip
+
+// Bun never fires `process.on('exit')` in `bun test`, so the notice cannot
+// follow the summary. This module loads once per run, so the first integration
+// file to import it prints the notice.
+if (!RUN_DB_TESTS) {
+  console.warn(
+    '\nNOTE: database suites (tests/integration) are SKIPPED, so the "skip" count below is those suites. ' +
+      'Seed first (`bun run db:seed:demo`), then run `bun run test:db` (or `bun run test:db:coverage`).\n',
+  )
+}
 
 export type OccurrenceKey = { id: number; year: number }
 
@@ -112,4 +123,63 @@ export async function createTestUsers(
 export async function deleteTestUsers(ids: string[]): Promise<void> {
   if (ids.length === 0) return
   await db.orm.public.User.where((user) => user.id.in(ids)).deleteAll()
+}
+
+export type TestCourseInput = { id: number; acronym: string; name?: string; year?: number }
+
+/** A course row the test owns; pair with `deleteTestCourses` in `afterAll`. */
+export async function createTestCourse(input: TestCourseInput): Promise<void> {
+  await db.orm.public.Course.create({
+    id: input.id,
+    acronym: input.acronym,
+    name: input.name ?? `${input.acronym} test course`,
+    courseType: 'L',
+    year: input.year ?? 1900,
+    url: `https://sigarra.up.pt/test/${input.id}`,
+  })
+}
+
+export type TestOccurrenceInput = {
+  id: number
+  year: number
+  courseId: number
+  /** Distinct per `(year, courseId, semester)`: the occurrence unique key. */
+  unit: { acronym: string; name: string; courseUnitYear: number }
+  semester?: 1 | 2
+  ects?: number
+}
+
+/**
+ * Creates a course unit and one occurrence of it in a test-owned course, and
+ * returns the course unit id. Every call makes a fresh unit, so two occurrences
+ * of the same academic year never collide on the occurrence unique key.
+ */
+export async function createTestOccurrence(input: TestOccurrenceInput): Promise<number> {
+  const unit = await db.orm.public.CourseUnit.create({ courseId: input.courseId, ...input.unit })
+  await db.orm.public.Occurrence.create({
+    id: input.id,
+    year: input.year,
+    courseUnitId: unit.id,
+    courseId: input.courseId,
+    semester: input.semester ?? 1,
+    ects: input.ects ?? 6,
+    url: `https://sigarra.up.pt/test/occurrence/${input.id}/${input.year}`,
+  })
+  return unit.id
+}
+
+/**
+ * Deletes test-owned courses with everything under them. `Class` has no
+ * cascade from `Occurrence`, so classes go first (their enrollments cascade);
+ * the course then takes its units, occurrences, periods and admin links along.
+ */
+export async function deleteTestCourses(courseIds: number[]): Promise<void> {
+  if (courseIds.length === 0) return
+  const occurrences = await db.orm.public.Occurrence.where((occurrence) => occurrence.courseId.in(courseIds))
+    .select('id', 'year')
+    .all()
+  for (const occurrence of occurrences) {
+    await db.orm.public.Class.where({ occurrenceId: occurrence.id, occurrenceYear: occurrence.year }).deleteAll()
+  }
+  await db.orm.public.Course.where((course) => course.id.in(courseIds)).deleteAll()
 }
