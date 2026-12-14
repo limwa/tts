@@ -1,1 +1,3 @@
 packages/sigarra/src/generated/** linguist-generated=true
+apps/backend/src/infrastructure/database/contract.json linguist-generated=true
+apps/backend/src/infrastructure/database/contract.d.ts linguist-generated=true

@@ -1,10 +1,9 @@
 // Keep the local development database in step with the committed migrations.
 //
-// `contract.json` is git-ignored, so after pulling a branch that adds a
-// migration the local artifact can be stale and `bun run migrate` may not see
-// the new migration at all. A plain `migrate` also leaves the `db` ref behind.
-// This script emits the contract first, reports what is pending, applies it,
-// advances the ref, and verifies the result in one go.
+// A plain `migrate` leaves the `db` ref behind, and a local edit to
+// `contract.prisma` is not in `contract.json` until it is emitted. This script
+// emits the contract first, reports what is pending, applies it, advances the
+// ref, and verifies the result in one go.
 //
 // It is deliberately local-only: it refuses a DATABASE_URL that is not a
 // loopback address, so it can never be pointed at staging or production.
