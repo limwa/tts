@@ -70,6 +70,12 @@ bun run typecheck        # Typecheck only
 bun run generate         # Regenerate src/generated from openapi.json (needs Docker)
 ```
 
+### End-to-end tests (`e2e`)
+
+```bash
+bun run test:e2e                  # Playwright smoke suite against a throwaway postgres container (needs Docker/Podman, see e2e/README.md)
+```
+
 ### Docker
 
 ```bash

@@ -3,7 +3,8 @@
   "private": true,
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "e2e"
   ],
   "scripts": {
     "prepare": "husky",
@@ -12,6 +13,7 @@
     "lint:fix": "oxlint . --fix",
     "format": "oxfmt .",
     "format:check": "oxfmt --check .",
+    "test:e2e": "bun run --cwd e2e test:e2e",
     "postinstall": "prisma skills sync || exit 0"
   },
   "devDependencies": {
