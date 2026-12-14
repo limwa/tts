@@ -56,6 +56,5 @@
     "prisma": "8.0.0-rc.22",
     "tsx": "^4.21.0",
     "typescript": "^6.0.3"
-  },
-  "packageManager": "bun@1.4.1"
+  }
 }

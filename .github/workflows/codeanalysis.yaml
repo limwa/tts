@@ -10,7 +10,8 @@ on:
 
 jobs:
   checks:
-    if: github.event.pull_request.draft == false
+    # `pull_request.draft` is null on push runs, so only real draft PRs are skipped.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     name: Typecheck & lint
 
@@ -21,7 +22,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.1
+          bun-version-file: package.json
 
       - name: Cache dependencies
         uses: actions/cache@v4
@@ -72,7 +73,8 @@ jobs:
   # Prisma-backed exchange repository against a seeded database, so the
   # transactional duplicate/replace logic is covered too.
   db-tests:
-    if: github.event.pull_request.draft == false
+    # `pull_request.draft` is null on push runs, so only real draft PRs are skipped.
+    if: github.event.pull_request.draft != true
     runs-on: ubuntu-latest
     name: Database tests
     env:
@@ -100,7 +102,7 @@ jobs:
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.1
+          bun-version-file: package.json
 
       - name: Cache dependencies
         uses: actions/cache@v4

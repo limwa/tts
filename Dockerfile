@@ -3,9 +3,12 @@
 #   docker build --target frontend-prod -t tts-fe .
 # Targets: backend-dev, backend-prod, frontend-dev, frontend-prod
 ARG TTS_FE_VARS_METHOD=dotenv
+# Keep in sync with "packageManager" in the root package.json, the single source
+# of truth for CI and local tooling.
+ARG BUN_VERSION=1.4.4
 
 # deps
-FROM docker.io/oven/bun:1-alpine AS deps
+FROM docker.io/oven/bun:${BUN_VERSION}-alpine AS deps
 
 WORKDIR /usr/src/tts
 
@@ -37,7 +40,7 @@ EXPOSE $PORT
 CMD ["bun", "--bun", "x", "varlock", "run", "--", "bun", "--watch", "--tsconfig-override", "tsconfig.lib.json", "src/main.ts"]
 
 # backend-prod-deps
-FROM docker.io/oven/bun:1-alpine AS backend-prod-deps
+FROM docker.io/oven/bun:${BUN_VERSION}-alpine AS backend-prod-deps
 
 WORKDIR /usr/src/tts
 
@@ -48,7 +51,7 @@ COPY apps/frontend/package.json apps/frontend/
 RUN bun install --frozen-lockfile --ignore-scripts --production --filter tts-be
 
 # backend-prod
-FROM docker.io/oven/bun:1-alpine AS backend-prod
+FROM docker.io/oven/bun:${BUN_VERSION}-alpine AS backend-prod
 
 ENV NODE_ENV=production
 
