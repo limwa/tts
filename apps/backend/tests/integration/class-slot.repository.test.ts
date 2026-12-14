@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 
 import { and } from '@prisma/orm-postgres/orm-client'
 
@@ -10,7 +10,6 @@ import { createSlotRepository } from '@/infrastructure/database/repositories/pri
 import {
   createTestUsers,
   deleteTestUsers,
-  describeDb,
   listClasses,
   listOccurrenceDetails,
   type ClassRow,
@@ -19,8 +18,7 @@ import {
 } from './support/db-test-utils'
 
 // Exercises the real Prisma implementations of the faculty catalog and the
-// class/slot/roster reads. The suite needs a seeded database; run with
-// `bun run test:db`.
+// class/slot/roster reads. Runs against the seeded database `bun run test` prepares.
 const ROSTER_USERS = [
   { id: '900600001', name: 'Ana' },
   { id: '900600002', name: 'Ana' },
@@ -35,7 +33,7 @@ const TEST_CLASS_NAMES = ['TEST-AAA', 'TEST-BBB', 'TEST-SHARED']
 type FacultyRow = { acronym: string; name: string | null }
 type SeededClass = { id: number; occurrenceId: number; occurrenceYear: number; name: string; vacancies: number | null }
 
-describeDb('faculty, class and slot repositories against the database', () => {
+describe('faculty, class and slot repositories against the database', () => {
   const faculties = createFacultyRepository({ db })
   const classes = createClassRepository({ db })
   const slots = createSlotRepository({ db })

@@ -1,14 +1,10 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { Temporal } from 'temporal-polyfill'
 
 import { createExchangeRepository } from '@/infrastructure/database/repositories/prisma-exchange.repository'
 import { db } from '@/infrastructure/database/prisma'
 
-import { describeDb } from './support/db-test-utils'
-
-// These tests need a seeded PostgreSQL database (`bun run db:seed:demo`) and
-// are opt-in, so the default `bun run test` stays database-free. Run them with
-// `bun run test:db` (or `RUN_DB_TESTS=1 bun run test tests/integration`).
+// Runs against the seeded database `bun run test` prepares.
 const TEST_USER_ID = '900000001'
 const TEST_USER_EMAIL = 'db-exchange-test@up.pt'
 const SECOND_USER_ID = '900000002'
@@ -16,7 +12,7 @@ const SECOND_USER_EMAIL = 'db-exchange-second@up.pt'
 const TEST_PERIOD_STARTS_AT = Temporal.Instant.from('2000-01-01T00:00:00Z')
 const TEST_PERIOD_ENDS_AT = Temporal.Instant.from('2100-01-01T00:00:00Z')
 
-describeDb('exchange repository against the database', () => {
+describe('exchange repository against the database', () => {
   const exchanges = createExchangeRepository({ db })
   let occurrenceId = 0
   let occurrenceYear = 0
@@ -75,7 +71,7 @@ describeDb('exchange repository against the database', () => {
     }
 
     const pair = [...byOccurrence.values()].find((list) => list.length >= 2)
-    if (!pair) throw new Error('Run `bun run db:seed:demo` before the database tests')
+    if (!pair) throw new Error('The demo seed is missing the rows this test needs')
 
     const [fromClass, toClass] = pair
     fromClassId = fromClass.id

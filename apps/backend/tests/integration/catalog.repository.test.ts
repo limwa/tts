@@ -1,4 +1,4 @@
-import { beforeAll, expect, it } from 'bun:test'
+import { beforeAll, describe, expect, it } from 'bun:test'
 
 import type { CourseUnitYear } from '@/domain/ports/course-unit.repository'
 import { db } from '@/infrastructure/database/prisma'
@@ -6,12 +6,10 @@ import { createCourseRepository } from '@/infrastructure/database/repositories/p
 import { createCourseUnitRepository } from '@/infrastructure/database/repositories/prisma-course-unit.repository'
 import { createOccurrenceRepository } from '@/infrastructure/database/repositories/prisma-occurrence.repository'
 
-import { describeDb } from './support/db-test-utils'
-
 // Exercises the real Prisma implementations of the catalog read paths: courses
 // (with their faculty join), course units, and occurrences (enriched with the
-// course unit and filtered by year/semester). Read-only against the seeded
-// catalog; run with `bun run test:db`.
+// course unit and filtered by year/semester). Read-only against the
+// seeded catalog `bun run test` prepares.
 
 type CourseRow = {
   id: number
@@ -41,7 +39,7 @@ type OccurrenceRow = {
   hash: string
 }
 
-describeDb('catalog repositories against the database', () => {
+describe('catalog repositories against the database', () => {
   const courses = createCourseRepository({ db })
   const courseUnits = createCourseUnitRepository({ db })
   const occurrences = createOccurrenceRepository({ db })

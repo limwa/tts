@@ -1,24 +1,17 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { Temporal } from 'temporal-polyfill'
 
 import { db } from '@/infrastructure/database/prisma'
 import { createEnrollmentRequestRepository } from '@/infrastructure/database/repositories/prisma-enrollment-request.repository'
 
-import {
-  createTestUsers,
-  deleteTestUsers,
-  describeDb,
-  listOccurrences,
-  type OccurrenceKey,
-} from './support/db-test-utils'
+import { createTestUsers, deleteTestUsers, listOccurrences, type OccurrenceKey } from './support/db-test-utils'
 
 // Exercises the real Prisma implementation, including the duplicate check and
-// the student lock that make concurrent submissions safe. Needs a seeded
-// PostgreSQL database; run with `bun run test:db`.
+// the student lock that make concurrent submissions safe. Runs against the seeded database `bun run test` prepares.
 const USER_ID = '900100001'
 const UNKNOWN_USER_ID = '900100099'
 
-describeDb('enrollment request repository against the database', () => {
+describe('enrollment request repository against the database', () => {
   const requests = createEnrollmentRequestRepository({ db })
   let firstOccurrence: OccurrenceKey
   let secondOccurrence: OccurrenceKey

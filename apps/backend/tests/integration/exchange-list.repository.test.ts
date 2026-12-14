@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { Temporal } from 'temporal-polyfill'
 
 import type { ExchangeOfferStatus, ExchangeType, MarketplaceFilters } from '@/domain/ports/exchange.repository'
@@ -8,7 +8,6 @@ import { createExchangeRepository } from '@/infrastructure/database/repositories
 import {
   createTestUsers,
   deleteTestUsers,
-  describeDb,
   listClasses,
   listOccurrenceDetails,
   type ClassRow,
@@ -17,8 +16,7 @@ import {
 } from './support/db-test-utils'
 
 // Exercises the real Prisma implementations of the two list queries:
-// `findMarketplace` (browse) and `findForUser` (my exchanges). Needs a seeded
-// PostgreSQL database; run with `bun run test:db`.
+// `findMarketplace` (browse) and `findForUser` (my exchanges). Runs against the seeded database `bun run test` prepares.
 const VIEWER_ID = '900400001'
 const CREATOR_ID = '900400002'
 const TARGET_ID = '900400003'
@@ -38,7 +36,7 @@ type OfferInput = {
   toClassId: number
 }
 
-describeDb('exchange list queries against the database', () => {
+describe('exchange list queries against the database', () => {
   const exchanges = createExchangeRepository({ db })
   let primaryOccurrence: OccurrenceDetails
   let otherOccurrence: OccurrenceDetails

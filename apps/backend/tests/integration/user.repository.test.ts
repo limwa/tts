@@ -1,20 +1,19 @@
-import { afterAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, it } from 'bun:test'
 
 import { db } from '@/infrastructure/database/prisma'
 import { createUserRepository } from '@/infrastructure/database/repositories/user.repository'
 
-import { deleteTestUsers, describeDb } from './support/db-test-utils'
+import { deleteTestUsers } from './support/db-test-utils'
 
 // Exercises the real Prisma implementation of the user repository: the
 // first-login create, the refresh on later logins (which must not touch the
-// role), and the lookup by id. Needs a seeded PostgreSQL database; run with
-// `bun run test:db`.
+// role), and the lookup by id. Runs against the seeded database `bun run test` prepares.
 const NEW_USER_ID = '900800001'
 const CONCURRENT_USER_ID = '900800002'
 const OTHER_USER_ID = '900800003'
 const USER_IDS = [NEW_USER_ID, CONCURRENT_USER_ID, OTHER_USER_ID]
 
-describeDb('user repository against the database', () => {
+describe('user repository against the database', () => {
   const users = createUserRepository({ db })
 
   beforeEach(async () => {

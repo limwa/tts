@@ -1,13 +1,10 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 
 import type { CatalogOccurrence, OccurrenceSchedule } from '@/domain/ports/catalog-class-sync'
 import { createCatalogClassStore } from '@/infrastructure/database/repositories/prisma-catalog-class.store'
 import { db } from '@/infrastructure/database/prisma'
 
-import { describeDb } from './support/db-test-utils'
-
-// Needs a seeded PostgreSQL database (`bun run db:seed:demo`). Opt-in, like
-// the other database tests: `bun run test:db`.
+// Runs against the seeded database `bun run test` prepares.
 const USER_ID = '900000020'
 const SLOT_ID = 900000001
 const ALT_SLOT_ID = 900000002
@@ -45,7 +42,7 @@ const zeroCounts = {
   removedSlotProfessors: 0,
 }
 
-describeDb('catalog class store', () => {
+describe('catalog class store', () => {
   const store = createCatalogClassStore({ db })
   let existingClassId = 0
 
@@ -74,7 +71,7 @@ describeDb('catalog class store', () => {
     const classRow = await db.orm.public.Class.select('id', 'occurrenceId', 'occurrenceYear')
       .orderBy((row) => row.id.asc())
       .first()
-    if (!classRow) throw new Error('Run `bun run db:seed:demo` before the database tests')
+    if (!classRow) throw new Error('The demo seed is missing the rows this test needs')
 
     occurrence.id = classRow.occurrenceId
     occurrence.year = classRow.occurrenceYear

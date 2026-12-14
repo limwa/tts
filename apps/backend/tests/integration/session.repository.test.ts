@@ -1,16 +1,15 @@
 import { createHash } from 'node:crypto'
 
-import { afterAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, it } from 'bun:test'
 
 import { db } from '@/infrastructure/database/prisma'
 import { createSessionRepository } from '@/infrastructure/database/repositories/session.repository'
 
-import { createTestUsers, deleteTestUsers, describeDb } from './support/db-test-utils'
+import { createTestUsers, deleteTestUsers } from './support/db-test-utils'
 
 // Exercises the real Prisma implementation of the session repository: only a
 // hash of the token is stored, an expired token resolves to nothing and its
-// row is swept, and revoking removes exactly one session. Needs a seeded
-// PostgreSQL database; run with `bun run test:db`.
+// row is swept, and revoking removes exactly one session. Runs against the seeded database `bun run test` prepares.
 const USER_ID = '900800011'
 const OTHER_USER_ID = '900800012'
 const USER_IDS = [USER_ID, OTHER_USER_ID]
@@ -19,7 +18,7 @@ const HOUR_MS = 60 * 60 * 1000
 const sha256 = (token: string) => createHash('sha256').update(token).digest('hex')
 const sessionsOf = (userId: string) => db.orm.public.Session.where({ userId }).all()
 
-describeDb('session repository against the database', () => {
+describe('session repository against the database', () => {
   const sessions = createSessionRepository({ db })
 
   beforeEach(async () => {

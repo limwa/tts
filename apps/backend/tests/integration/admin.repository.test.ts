@@ -9,13 +9,12 @@ import {
   createTestUsers,
   deleteTestCourses,
   deleteTestUsers,
-  describeDb,
 } from './support/db-test-utils'
 
 // Exercises the real Prisma implementation of the admin scope repository: the
 // scope comes only from AdminCourse / AdminOccurrence, occurrences match on
 // (id, year) because Sigarra reuses ids across years, and results come back
-// ordered. Needs a seeded PostgreSQL database; run with `bun run test:db`.
+// ordered. Runs against the seeded database `bun run test` prepares.
 const SCOPED_ADMIN_ID = '900800031'
 const WIDE_ADMIN_ID = '900800032'
 const EMPTY_ADMIN_ID = '900800033'
@@ -47,7 +46,7 @@ const units = {
   unscoped: { acronym: 'T9008UN', name: 'Unscoped unit', courseUnitYear: 5 },
 }
 
-describeDb('admin repository against the database', () => {
+describe('admin repository against the database', () => {
   const admins = createAdminRepository({ db })
   const unitIds: Record<keyof typeof units, number> = {
     shared: 0,
@@ -65,7 +64,7 @@ describeDb('admin repository against the database', () => {
     await createTestUsers(USER_IDS.map((id) => ({ id, name: `Admin Scope Test ${id}` })))
     for (const course of [COURSE_ZULU, COURSE_ALFA, COURSE_MIKE]) await createTestCourse(course)
     const faculty = await db.orm.public.Faculty.select('acronym').first()
-    if (!faculty) throw new Error('Run `bun run db:seed:demo` before the database tests')
+    if (!faculty) throw new Error('The demo seed is missing the rows this test needs')
     await db.orm.public.FacultyCourse.create({ facultyId: faculty.acronym, courseId: COURSE_ZULU.id })
 
     // The same Sigarra id in two academic years, plus siblings in the first.

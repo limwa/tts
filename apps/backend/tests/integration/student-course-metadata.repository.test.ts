@@ -1,21 +1,14 @@
-import { afterAll, beforeAll, expect, it } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 
 import { db } from '@/infrastructure/database/prisma'
 import { createStudentCourseMetadataRepository } from '@/infrastructure/database/repositories/prisma-student-course-metadata.repository'
 
-import {
-  createTestCourse,
-  createTestUsers,
-  deleteTestCourses,
-  deleteTestUsers,
-  describeDb,
-} from './support/db-test-utils'
+import { createTestCourse, createTestUsers, deleteTestCourses, deleteTestUsers } from './support/db-test-utils'
 
 // Exercises the real Prisma implementation of the student course metadata
 // repository: the (nmec, courseId) primary key must pick exactly one row, so a
 // student's other courses and other students in the same course never leak
-// into the answer. Needs a seeded PostgreSQL database; run with
-// `bun run test:db`.
+// into the answer. Runs against the seeded database `bun run test` prepares.
 const STUDENT_ID = '900800021'
 const OTHER_STUDENT_ID = '900800022'
 const NO_METADATA_STUDENT_ID = '900800023'
@@ -26,7 +19,7 @@ const UNLINKED_COURSE_ID = 900800023
 const DELETED_COURSE_ID = 900800024
 const COURSE_IDS = [COURSE_ID, OTHER_COURSE_ID, UNLINKED_COURSE_ID, DELETED_COURSE_ID]
 
-describeDb('student course metadata repository against the database', () => {
+describe('student course metadata repository against the database', () => {
   const metadata = createStudentCourseMetadataRepository({ db })
 
   beforeAll(async () => {

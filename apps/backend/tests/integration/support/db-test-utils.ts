@@ -1,26 +1,10 @@
-import { describe } from 'bun:test'
-
 import { db } from '@/infrastructure/database/prisma'
 
 // Shared plumbing for the Postgres-backed repository suites under
 // `tests/integration`.
 //
-// These tests need a seeded database (`bun run db:seed:demo`) and are opt-in,
-// so the default `bun run test` stays database-free. `bun run test:db` sets
-// `RUN_DB_TESTS=1`; without it every suite here is reported as skipped, and a
-// notice says so (a bare "N skip" does not).
-export const RUN_DB_TESTS = process.env.RUN_DB_TESTS === '1'
-export const describeDb = RUN_DB_TESTS ? describe : describe.skip
-
-// Bun never fires `process.on('exit')` in `bun test`, so the notice cannot
-// follow the summary. This module loads once per run, so the first integration
-// file to import it prints the notice.
-if (!RUN_DB_TESTS) {
-  console.warn(
-    '\nNOTE: database suites (tests/integration) are SKIPPED, so the "skip" count below is those suites. ' +
-      'Seed first (`bun run db:seed:demo`), then run `bun run test:db` (or `bun run test:db:coverage`).\n',
-  )
-}
+// `bun run test` runs them against a throwaway, freshly seeded PostgreSQL
+// container (see `scripts/with-test-db.ts`), so there is nothing to set up.
 
 export type OccurrenceKey = { id: number; year: number }
 

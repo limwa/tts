@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { Temporal } from 'temporal-polyfill'
 
 import type { EnrollmentRequestAdminState, EnrollmentRequestStatus } from '@/domain/ports/enrollment-request.repository'
@@ -8,7 +8,6 @@ import { createPrismaAdminEnrollmentRequestRepository } from '@/infrastructure/d
 import {
   createTestUsers,
   deleteTestUsers,
-  describeDb,
   listClasses,
   listOccurrenceDetails,
   type ClassRow,
@@ -18,15 +17,14 @@ import {
 
 // Exercises the real Prisma implementation of the admin enrollment-request
 // repository: scope filtering, pagination, and the enrollment mutations made
-// when a request is accepted. Needs a seeded PostgreSQL database; run with
-// `bun run test:db`.
+// when a request is accepted. Runs against the seeded database `bun run test` prepares.
 const ADMIN_ID = '900200001'
 const STUDENT_ID = '900200002'
 const OTHER_STUDENT_ID = '900200003'
 
 type OptionInput = { occurrence: OccurrenceDetails; enrolling: boolean }
 
-describeDb('admin enrollment request repository against the database', () => {
+describe('admin enrollment request repository against the database', () => {
   const adminRepository = createPrismaAdminEnrollmentRequestRepository({ db })
   let scopeOccurrence: OccurrenceDetails
   let secondInScopeOccurrence: OccurrenceDetails

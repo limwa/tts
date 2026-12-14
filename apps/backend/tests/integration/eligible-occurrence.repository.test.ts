@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, expect, it } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 import { Temporal } from 'temporal-polyfill'
 
 import { db } from '@/infrastructure/database/prisma'
@@ -10,13 +10,11 @@ import {
   createTestUsers,
   deleteTestCourses,
   deleteTestUsers,
-  describeDb,
 } from './support/db-test-utils'
 
 // Exercises the real Prisma implementation of the eligible-occurrence
 // repository: an occurrence is eligible when the student is enrolled in one of
-// its classes AND an exchange period for the same (id, year) is open now. Needs
-// a seeded PostgreSQL database; run with `bun run test:db`.
+// its classes AND an exchange period for the same (id, year) is open now. Runs against the seeded database `bun run test` prepares.
 const STUDENT_ID = '900800041'
 const OTHER_STUDENT_ID = '900800042'
 const NO_ENROLLMENT_STUDENT_ID = '900800043'
@@ -39,7 +37,7 @@ const OTHER_YEAR_ID = 900800048
 
 const instantFrom = (offsetMs: number) => Temporal.Instant.fromEpochMilliseconds(Date.now() + offsetMs)
 
-describeDb('eligible occurrence repository against the database', () => {
+describe('eligible occurrence repository against the database', () => {
   const eligible = createEligibleOccurrenceRepository({ db })
   const unitIds = new Map<string, number>()
 
