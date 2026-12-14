@@ -20,6 +20,7 @@ This repository is a **Bun workspace monorepo** with two apps and a shared packa
 
 - [Requirements](#requirements)
 - [Quick start (fresh clone)](#quick-start-fresh-clone)
+- [Local PostgreSQL](#local-postgresql)
 - [Run the app](#run-the-app)
 - [Environment variables](#environment-variables)
 - [Authentication](#authentication)
@@ -34,14 +35,17 @@ This repository is a **Bun workspace monorepo** with two apps and a shared packa
 
 ## Requirements
 
-- **[Bun](https://bun.sh) >= 1.4** — the runtime and package manager for the whole monorepo.
+- **[Bun](https://bun.sh) 1.4.4** — the runtime and package manager for the whole monorepo. The exact
+  version is the `packageManager` field in the root [`package.json`](./package.json); CI
+  (`bun-version-file`) and the [`Dockerfile`](./Dockerfile) (`ARG BUN_VERSION`) use the same one.
   ```bash
   curl -fsSL https://bun.sh/install | bash
   ```
-- **[Docker](https://www.docker.com/) + Docker Compose** — runs the local PostgreSQL database
-  (and the optional containerized apps).
+- **PostgreSQL 16** — the version CI and `docker-compose.yaml` run. Get it with either
+  **[Docker](https://www.docker.com/) + Docker Compose** or **[devenv](https://devenv.sh) / Nix**
+  (see [Local PostgreSQL](#local-postgresql)).
 - _(Optional)_ **[devenv](https://devenv.sh) / Nix** — the repo ships a `devenv.nix` + `.envrc`
-  that provide Node 22, Bun and corepack. If you use `direnv`, run `direnv allow` once.
+  that provide Node 22, Bun, corepack and PostgreSQL 16. If you use `direnv`, run `direnv allow` once.
 
 ## Quick start (fresh clone)
 
@@ -55,7 +59,8 @@ cd tts-fe
 # 1. Install all workspace dependencies (installs both apps and the SIGARRA SDK)
 bun install
 
-# 2. Start PostgreSQL (127.0.0.1:5434, user/password/db = tts/tts/tts)
+# 2. Start PostgreSQL 16 with Docker (127.0.0.1:5434, user/password/db = tts/tts/tts).
+#    Using devenv instead? See "Local PostgreSQL" below and skip this step.
 #    `--wait` blocks until the database is actually accepting connections.
 docker compose up -d --wait
 
@@ -78,6 +83,54 @@ cd ../..
 `db:seed:demo` is the last step on purpose: `db:seed` and `db:seed:demo` are mutually exclusive and
 both truncate every table first, so if you run `db:seed` afterwards you lose the demo exchange data.
 
+## Local PostgreSQL
+
+Pick **one** way to run PostgreSQL 16. Both give you the `tts` user, password and database.
+
+|                  | Docker Compose                                   | devenv (Nix + direnv)                                          |
+| ---------------- | ------------------------------------------------ | -------------------------------------------------------------- |
+| Start            | `docker compose up -d --wait`                    | `devenv up` (runs Postgres as a process; leave it running)     |
+| Connection       | TCP `127.0.0.1:5434`                             | unix socket in the devenv state dir (no TCP port)              |
+| `DATABASE_URL`   | the `.env.schema` default, nothing to set        | exported by the devenv shell, see below                        |
+| Data             | Docker volume `pgdata`                           | `.devenv/state/postgres` (git-ignored)                         |
+| Stop / wipe data | `docker compose down` / `docker compose down -v` | stop `devenv up` / delete `.devenv/state/postgres` (see below) |
+
+### devenv
+
+```bash
+direnv allow      # once; loads the devenv shell (Node 22, Bun, PostgreSQL 16) whenever you cd in
+devenv up         # in a separate terminal: starts PostgreSQL and creates the `tts` database/user
+```
+
+The devenv shell exports `DATABASE_URL="postgresql://tts:tts@localhost/tts?host=$PGHOST&port=$PGPORT"`
+(see `enterShell` in [`devenv.nix`](./devenv.nix)). A `DATABASE_URL` already in the process
+environment takes precedence over the default in `apps/backend/.env.schema` and over a `.env` copied from it (the Docker one on port
+5434), so inside the devenv shell the backend talks to the devenv database and you do not need to
+edit `apps/backend/.env`. Do not run the Docker database and the devenv one against the same `.env`
+unless you know which `DATABASE_URL` wins.
+
+Then continue with step 3 of the [Quick start](#quick-start-fresh-clone) (skip the `docker compose`
+step).
+
+**Upgrading from the PostgreSQL 18 devenv setup.** `devenv.nix` used to run whichever PostgreSQL
+the pinned nixpkgs shipped (18.x), and it now pins 16 to match CI and Docker. PostgreSQL cannot start
+16 on a data directory initialized by 18, so an existing `.devenv/state/postgres` has to be recreated
+once. This **deletes your local devenv database**; it is dev data and `db:seed:demo` rebuilds it.
+
+```bash
+# 1. Stop devenv's Postgres (Ctrl-C the `devenv up` terminal).
+# 2. Optional: keep your data first, with PostgreSQL 18 still running.
+pg_dump --no-owner tts > tts-backup.sql
+# 3. Wipe the old data directory (from the repository root).
+rm -rf .devenv/state/postgres
+# 4. Reload the shell and start again; PostgreSQL 16 re-creates the tts user and database.
+direnv reload && devenv up
+# 5. In another terminal: rebuild the schema and demo data...
+cd apps/backend && bun run contract:emit && bun run db:init && bun run db:seed:demo
+#    ...or restore the dump from step 2 instead of db:init / db:seed:demo.
+psql tts < tts-backup.sql
+```
+
 ## Run the app
 
 Start the two servers in two terminals (both hot-reload on save):
@@ -92,7 +145,7 @@ cd apps/frontend && bun run dev
 
 Open <http://localhost:3100>.
 
-**Daily loop:** `docker compose up -d` (if the database is stopped) plus the two `bun run dev`.
+**Daily loop:** `docker compose up -d` (or `devenv up`, if the database is stopped) plus the two `bun run dev`.
 
 ## Environment variables
 

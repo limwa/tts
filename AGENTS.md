@@ -13,7 +13,7 @@ This file provides guidance to AI coding assistants working on this project.
 
 | Layer              | Stack                                                    |
 | ------------------ | -------------------------------------------------------- |
-| Runtime            | Bun >= 1.4                                               |
+| Runtime            | Bun 1.4.4 (root `packageManager`)                        |
 | Backend            | Bun + Elysia + Prisma 8 (contract-first) + PostgreSQL 16 |
 | Frontend           | React 19 + Vite 5 + Tailwind CSS v4 + React Router v6    |
 | Data fetching      | SWR + Eden Treaty (type-safe API client)                 |
@@ -232,8 +232,11 @@ React Context API with `CombinedProvider` pattern:
 # 1. Clone and install
 bun install
 
-# 2. Start PostgreSQL
+# 2. Start PostgreSQL 16 (pick one)
+#    Docker (127.0.0.1:5434, the .env.schema default DATABASE_URL):
 docker compose up -d --wait
+#    or devenv (needs direnv allow once; unix socket, the shell exports its own DATABASE_URL):
+#    devenv up                      # in a separate terminal
 
 # 3. Create env files
 cp apps/backend/.env.schema apps/backend/.env
@@ -252,6 +255,10 @@ cd ../..
 cd apps/backend && bun run dev   # Terminal 1
 cd apps/frontend && bun run dev   # Terminal 2
 ```
+
+**Two Postgres setups**: Docker Compose (TCP `127.0.0.1:5434`) and devenv (`devenv up`, unix socket, data in `.devenv/state/postgres`). The devenv shell (`direnv allow`, `enterShell` in `devenv.nix`) exports `DATABASE_URL`, and a process-level `DATABASE_URL` overrides both the `.env.schema` default and a copied `.env`. Both run PostgreSQL 16 like CI. A devenv data dir created by PostgreSQL 18 will not start under 16: stop devenv, `rm -rf .devenv/state/postgres`, `devenv up`, then re-run step 5. See "Local PostgreSQL" in `README.md`.
+
+**Versions**: Bun is pinned once, in the root `package.json` `packageManager` field. CI reads it (`bun-version-file`), the `Dockerfile` mirrors it in `ARG BUN_VERSION`, and `devenv.nix` warns on mismatch. Bump all of them together.
 
 ## Critical Gotchas
 
