@@ -1,14 +1,13 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
 
 import type { CatalogOccurrence, OccurrenceSchedule } from '@/domain/ports/catalog-class-sync'
 import { createCatalogClassStore } from '@/infrastructure/database/repositories/prisma-catalog-class.store'
 import { db } from '@/infrastructure/database/prisma'
 
+import { describeDb } from './support/db-test-utils'
+
 // Needs a seeded PostgreSQL database (`bun run db:seed:demo`). Opt-in, like
 // the other database tests: `bun run test:db`.
-const RUN_DB_TESTS = process.env.RUN_DB_TESTS === '1'
-const describeDb = RUN_DB_TESTS ? describe : describe.skip
-
 const USER_ID = '900000020'
 const SLOT_ID = 900000001
 const ALT_SLOT_ID = 900000002

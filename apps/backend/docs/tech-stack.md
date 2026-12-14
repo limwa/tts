@@ -415,7 +415,7 @@ Route tests and repository tests answer different questions; don't let one prete
 
 A fake in `tests/interface/routes/support/*` must not be the only proof of a rule that belongs to a repository. If a fake implements filtering, ordering, dedupe, joins, or a state transition, the real rule needs a DB test — or the fake must stop implementing it. Route tests should assert that the route forwards the right input and serialises the result; they do not re-prove the fake's query semantics.
 
-Repository suites are opt-in: `bun run test` skips them, `bun run test:db` runs them against a seeded Postgres (`bun run db:seed:demo`), and CI's `db-tests` job runs the same command. Shared DB fixtures live in `tests/integration/support/db-test-utils.ts`.
+Repository suites are opt-in: `bun run test` skips them, `bun run test:db` runs them against a seeded Postgres (`bun run db:seed:demo`), and CI's `db-tests` job runs the same command. The default run prints a notice that the DB suites were skipped. `bun run test:coverage` leaves them out, so the Prisma repositories look nearly untested there; `bun run test:db:coverage` runs the whole suite with the DB suites included and reports the real coverage. Shared DB fixtures live in `tests/integration/support/db-test-utils.ts`.
 
 Full conventions — runner, structure, shared helpers, and what not to duplicate — live in `AGENTS.md` → Testing.
 
@@ -449,6 +449,7 @@ describe('exchange withdraw-claim routes', () => {
     "test": "varlock run -- bun test",
     "test:watch": "varlock run -- bun test --watch",
     "test:coverage": "varlock run -- bun test --coverage",
+    "test:db:coverage": "RUN_DB_TESTS=1 varlock run -- bun test --coverage",
     "test:regression": "varlock run -- bun test -t 'regression #'"
   }
 }

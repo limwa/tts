@@ -420,7 +420,9 @@ bun run dev                 # dev server + hot reload (http://localhost:3000)
 bun run start               # production server
 bun run test                # run tests (bun test)
 bun run test:watch          # tests in watch mode
-bun run test:coverage       # tests with coverage
+bun run test:coverage       # tests with coverage (DB suites skipped, so repository coverage is understated)
+bun run test:db             # repository suites against a seeded Postgres (db:seed:demo first)
+bun run test:db:coverage    # whole suite + DB suites with coverage: the real repository numbers
 bun run test:regression     # only regression tests (#<issue>)
 bun run typecheck           # contract:emit + tsc
 bun run lint                # oxlint

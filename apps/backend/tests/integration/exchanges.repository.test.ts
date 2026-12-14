@@ -1,15 +1,14 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
 import { Temporal } from 'temporal-polyfill'
 
 import { createExchangeRepository } from '@/infrastructure/database/repositories/prisma-exchange.repository'
 import { db } from '@/infrastructure/database/prisma'
 
+import { describeDb } from './support/db-test-utils'
+
 // These tests need a seeded PostgreSQL database (`bun run db:seed:demo`) and
 // are opt-in, so the default `bun run test` stays database-free. Run them with
 // `bun run test:db` (or `RUN_DB_TESTS=1 bun run test tests/integration`).
-const RUN_DB_TESTS = process.env.RUN_DB_TESTS === '1'
-const describeDb = RUN_DB_TESTS ? describe : describe.skip
-
 const TEST_USER_ID = '900000001'
 const TEST_USER_EMAIL = 'db-exchange-test@up.pt'
 const SECOND_USER_ID = '900000002'
