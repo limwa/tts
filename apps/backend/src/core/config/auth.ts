@@ -24,6 +24,11 @@ export type AuthConfig = {
   secureCookies: boolean
   devLoginEnabled: boolean
   /**
+   * Dev-only `POST /v1/auth/dev-login/as`: sign in as an existing user with no
+   * Sigarra check. Implies `devLoginEnabled`, so it is also off in production.
+   */
+  devLoginAsEnabled: boolean
+  /**
    * Path prefix the platform mounts the API under, e.g. `/api` behind
    * Niployments. Empty in local dev, where the backend is reached directly.
    * Only used to build browser-visible (absolute) URLs such as the compat
@@ -42,6 +47,21 @@ export function normalisePrefix(value: string): string {
   const trimmed = value.trim().replace(/\/+$/, '')
   if (!trimmed) return ''
   return trimmed.startsWith('/') ? trimmed : `/${trimmed}`
+}
+
+/**
+ * The dev login switches. Both are on by default for local dev, but never in
+ * production — even if a deploy forgets to set the flags to false,
+ * NODE_ENV=production disables them. `devLoginAsEnabled` skips the Sigarra
+ * check entirely, so it needs the dev login gate as well as its own flag.
+ */
+export function resolveDevLoginGates(input: {
+  devLoginEnabled: boolean
+  devLoginAsEnabled: boolean
+  nodeEnv: string | undefined
+}): Pick<AuthConfig, 'devLoginEnabled' | 'devLoginAsEnabled'> {
+  const devLoginEnabled = input.devLoginEnabled && input.nodeEnv !== 'production'
+  return { devLoginEnabled, devLoginAsEnabled: devLoginEnabled && input.devLoginAsEnabled }
 }
 
 export function loadAuthConfig(): AuthConfig {
@@ -66,9 +86,11 @@ export function loadAuthConfig(): AuthConfig {
     frontendUrl,
     allowedOrigins,
     secureCookies: ENV.COOKIE_SECURE || ENV.NODE_ENV === 'production',
-    // On by default for local dev, but never in production — even if a deploy
-    // forgets to set DEV_LOGIN_ENABLED=false, NODE_ENV=production disables it.
-    devLoginEnabled: ENV.DEV_LOGIN_ENABLED && ENV.NODE_ENV !== 'production',
+    ...resolveDevLoginGates({
+      devLoginEnabled: ENV.DEV_LOGIN_ENABLED,
+      devLoginAsEnabled: ENV.DEV_LOGIN_AS_ENABLED,
+      nodeEnv: ENV.NODE_ENV,
+    }),
     // Behind Niployments the service is exposed under `/api`; locally there is
     // no proxy, so the prefix is empty unless a deployment says otherwise.
     publicApiPrefix: normalisePrefix(ENV.PUBLIC_API_PREFIX || (ENV.NODE_ENV === 'production' ? '/api' : '')),

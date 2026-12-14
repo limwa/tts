@@ -345,6 +345,7 @@ bun run contract:emit    # generate Prisma contract (required after schema chang
 bun run db:init          # create database tables (empty DB only)
 bun run db:seed          # seed catalog only
 bun run db:seed:demo     # seed catalog + demo data (makes ADMIN_UP an admin)
+bun run users:set-role --nmec <NMEC> --role ADMIN  # grant a role without wiping the DB
 bun run db:studio        # open Prisma Studio
 bun run migration:plan -- --name <slug>  # plan a migration
 bun run migrate          # apply migrations

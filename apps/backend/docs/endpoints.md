@@ -71,18 +71,40 @@ Every failing response is `{ error, code }`: `error` is written for the caller, 
 Sigarra federated authentication (OIDC-style redirect flow) in production, plus a
 dev-only username/password login (see `POST /auth/dev-login` below).
 
-| Method | Path              | Auth   | Purpose                                      |
-| ------ | ----------------- | ------ | -------------------------------------------- |
-| `GET`  | `/auth/login`     | public | Redirect to Sigarra federated login          |
-| `GET`  | `/auth/callback`  | public | Sigarra redirects back here after login      |
-| `POST` | `/auth/logout`    | `?`    | Clear local session cookie                   |
-| `GET`  | `/auth/me`        | `?`    | Current user profile                         |
-| `POST` | `/auth/dev-login` | public | Dev-only username/password login (env-gated) |
+| Method | Path                 | Auth   | Purpose                                                    |
+| ------ | -------------------- | ------ | ---------------------------------------------------------- |
+| `GET`  | `/auth/login`        | public | Redirect to Sigarra federated login                        |
+| `GET`  | `/auth/callback`     | public | Sigarra redirects back here after login                    |
+| `POST` | `/auth/logout`       | `?`    | Clear local session cookie                                 |
+| `GET`  | `/auth/me`           | `?`    | Current user profile                                       |
+| `POST` | `/auth/dev-login`    | public | Dev-only username/password login (env-gated)               |
+| `POST` | `/auth/dev-login/as` | public | Dev-only login as an existing user, no Sigarra (env-gated) |
 
 `POST /auth/dev-login` is enabled by `DEV_LOGIN_ENABLED` (default on, forced off
 when `NODE_ENV=production`). With no body it uses the configured
 `SIGARRA_USERNAME` / `SIGARRA_PASSWORD`; a `{ username, password }` body overrides
 them. It validates against Sigarra and sets the same session cookie as OIDC.
+
+### `POST /auth/dev-login/as`
+
+Dev-only: signs in as a user that **already exists** in the database, with no
+Sigarra check, so seeded users (`db:seed:demo` students `202300999` … `202308999`,
+the admin `202600000`) can be used for manual and E2E testing. Enabled when both
+`DEV_LOGIN_ENABLED` and `DEV_LOGIN_AS_ENABLED` are true (default on); forced off
+when `NODE_ENV=production`. When disabled the route answers `404 not-found`, as
+`/auth/dev-login` does.
+
+Body: `{ "username": "<NMEC>" }` — bare digits or `up`-prefixed, required and
+non-empty. It never creates a user.
+
+| Status | Body                                                                                                                               | When                        |
+| ------ | ---------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `200`  | the `/auth/me` profile (`signed`, `id`, `name`, `email`, `isAdmin`, `role`) and a `session` cookie (same attributes as OIDC login) | the user exists             |
+| `401`  | `{ "error": "No user with that NMEC", "code": "unknown-user" }`                                                                    | no user with that NMEC      |
+| `404`  | `{ "error": "Not found", "code": "not-found" }`                                                                                    | the route is disabled       |
+| `422`  | `validation-error`                                                                                                                 | `username` missing or empty |
+
+To grant a role to a user without re-seeding, use `bun run users:set-role` (see the README).
 
 ### `GET /auth/me` and `GET /users/me`
 

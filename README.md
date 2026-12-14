@@ -106,16 +106,17 @@ bunx varlock load          # run from inside apps/backend or apps/frontend
 
 ### Backend — `apps/backend/.env`
 
-| Variable                                | Default                               | Notes                                                                       |
-| --------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------- |
-| `DATABASE_URL`                          | `postgresql://tts:tts@localhost:5434` | Matches the Docker Compose database.                                        |
-| `ADMIN_UP`                              | `up2026xxxxx`                         | **Set to your own NMEC.** Seeded as the demo admin by `db:seed:demo`.       |
-| `ADMIN_ROLE`                            | `ADMIN`                               | `USER` \| `ADMIN` \| `SUPERUSER`.                                           |
-| `PORT`                                  | `3000`                                | Backend port.                                                               |
-| `FRONTEND_URL` / `ALLOWED_ORIGINS`      | `http://localhost:3100`               | Post-login target and credentialed-CORS allowlist.                          |
-| `DEV_LOGIN_ENABLED`                     | `true`                                | Enables username/password dev login; forced off when `NODE_ENV=production`. |
-| `SIGARRA_USERNAME` / `SIGARRA_PASSWORD` | empty                                 | Sigarra account for the dev login and the schedule refresh (any env).       |
-| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | empty                                 | Needed only for real Sigarra OIDC login.                                    |
+| Variable                                | Default                               | Notes                                                                                                     |
+| --------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                          | `postgresql://tts:tts@localhost:5434` | Matches the Docker Compose database.                                                                      |
+| `ADMIN_UP`                              | `up2026xxxxx`                         | **Set to your own NMEC.** Seeded as the demo admin by `db:seed:demo`.                                     |
+| `ADMIN_ROLE`                            | `ADMIN`                               | `USER` \| `ADMIN` \| `SUPERUSER`.                                                                         |
+| `PORT`                                  | `3000`                                | Backend port.                                                                                             |
+| `FRONTEND_URL` / `ALLOWED_ORIGINS`      | `http://localhost:3100`               | Post-login target and credentialed-CORS allowlist.                                                        |
+| `DEV_LOGIN_ENABLED`                     | `true`                                | Enables username/password dev login; forced off when `NODE_ENV=production`.                               |
+| `DEV_LOGIN_AS_ENABLED`                  | `true`                                | Enables `POST /v1/auth/dev-login/as` (log in as an existing user, no Sigarra); needs `DEV_LOGIN_ENABLED`. |
+| `SIGARRA_USERNAME` / `SIGARRA_PASSWORD` | empty                                 | Sigarra account for the dev login and the schedule refresh (any env).                                     |
+| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | empty                                 | Needed only for real Sigarra OIDC login.                                                                  |
 
 `ADMIN_UP` is stored as bare digits internally, so `up202207150` and `202207150` are the same
 account. See [`apps/backend/.env.schema`](./apps/backend/.env.schema) for the full, commented list
@@ -144,6 +145,22 @@ Two flows, selected by environment:
   `SIGARRA_PASSWORD` against Sigarra and issues a cookie session. Enabled by `DEV_LOGIN_ENABLED`
   (on by default, forced off when `NODE_ENV=production`). The frontend shows this button when
   `VITE_APP_FEDERATED_AUTH=false` (the default).
+- **Local dev — as a seeded user, no Sigarra.** `POST /v1/auth/dev-login/as` with
+  `{ "username": "202300999" }` signs in as a user that already exists in the database and sets the
+  same `session` cookie. Use it to test as the demo students (`202300999` Alice, `202301999` Bruno,
+  …) and the demo admin (`202600000`), or to log in from E2E tests:
+
+  ```bash
+  curl -c jar -X POST http://localhost:3000/v1/auth/dev-login/as \
+    -H 'content-type: application/json' -d '{"username":"202300999"}'
+  curl -b jar http://localhost:3000/v1/auth/me
+  ```
+
+  It never creates users (unknown NMEC → `401 unknown-user`) and is controlled by
+  `DEV_LOGIN_AS_ENABLED` (on by default; needs `DEV_LOGIN_ENABLED`; always off when
+  `NODE_ENV=production`). Anyone who can reach the server can become any user, so turn it off on
+  shared non-production deployments. There is no frontend picker yet: call the endpoint directly.
+
 - **Production — Sigarra OIDC.** `GET /v1/auth/login` redirects to Sigarra; the callback
   exchanges the code, upserts the user and sets the same httpOnly `session` cookie. Set
   `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` / `OIDC_REDIRECT_URI` / `FRONTEND_URL` / `ALLOWED_ORIGINS`
@@ -159,8 +176,18 @@ Routes are served under `/v1`; the public URL also carries an `/api` prefix adde
 deployment (Niployments), so the frontend's `VITE_APP_BACKEND_URL` must include it (e.g.
 `https://tts.niaefeup.pt/api`) in staging and production.
 
-Roles are assigned by **seeding**, never by logging in: `db:seed:demo` creates the `ADMIN_UP`
-account with `ADMIN_ROLE` and full admin scope.
+Roles are assigned by **seeding** or by the role script, never by logging in. `db:seed:demo` creates
+the `ADMIN_UP` account with `ADMIN_ROLE` and full admin scope, but wipes the database to do it. To
+change a role on an existing database without wiping anything:
+
+```bash
+cd apps/backend
+bun run users:set-role --nmec 202012345 --role ADMIN   # USER | ADMIN | SUPERUSER; `up` prefix optional
+```
+
+It creates the user if there is none (optional `--name`), otherwise changes only `role`, and is safe
+to run again. It runs against whatever `DATABASE_URL` points at. Note it grants the role only; the
+admin course/occurrence scope that `db:seed:demo` also creates is separate.
 
 ## Database
 
@@ -219,7 +246,8 @@ re-run.
 
 The demo admin is **you**: set `ADMIN_UP` to your NMEC in `apps/backend/.env`. `db:seed:demo`
 creates that account with role `ADMIN_ROLE`. Both seeds refuse to run unless `DATABASE_URL` points
-at a loopback host.
+at a loopback host. Already seeded and just need a role? Use `bun run users:set-role` instead of
+re-seeding (see [Authentication](#authentication)).
 
 The catalog is real scraper data in
 [`src/scripts/fixtures/feup-leic-meic-mesw.json`](./apps/backend/src/scripts/fixtures/feup-leic-meic-mesw.json);
@@ -433,6 +461,7 @@ bun run db:init             # create tables on an empty DB + write the marker
 bun run db:update           # quick dev-only schema sync (no migration history)
 bun run db:seed             # seed catalog only (truncates)
 bun run db:seed:demo        # seed catalog + demo data (truncates; makes ADMIN_UP admin)
+bun run users:set-role --nmec 202012345 --role ADMIN  # grant a role without wiping (non-destructive)
 bun run db:sync             # emit contract, apply + verify pending migrations (local only)
 bun run db:verify           # verify live DB matches the contract
 bun run db:schema           # print live DB schema as a tree

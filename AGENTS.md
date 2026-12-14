@@ -49,6 +49,7 @@ bun run db:sync          # Emit contract, apply migrations, advance ref, verify
 bun run catalog:ingest  # Upsert the scraper's v5 database.db into Postgres (non-destructive, production-safe)
 bun run catalog:sync-years # Repair CourseUnit.courseUnitYear from the fixture (non-destructive)
 bun run catalog:sync-classes --year 2026 # Fetch classes + weekly slots from Sigarra (prunes stale slots)
+bun run users:set-role --nmec 202012345 --role ADMIN # Grant a role (creates the user if missing; non-destructive, idempotent)
 bun run db:verify        # Verify live DB matches contract
 bun run db:studio        # Open Prisma Studio
 bun run migrate          # Apply pending migrations
@@ -239,7 +240,8 @@ docker compose up -d --wait
 cp apps/backend/.env.schema apps/backend/.env
 cp apps/frontend/.env.schema apps/frontend/.env
 
-# 4. Set ADMIN_UP in backend .env to your NMEC
+# 4. (optional) Set ADMIN_UP in backend .env to your NMEC so db:seed:demo seeds you as admin.
+#    Without wiping the DB: bun run users:set-role --nmec <your NMEC> --role ADMIN (in apps/backend)
 
 # 5. Initialize database
 cd apps/backend
@@ -277,7 +279,8 @@ cd apps/frontend && bun run dev   # Terminal 2
 - **Dev login** is enabled by default in dev mode, forced off in production
 - **Production auth** uses Sigarra OIDC (university SSO) — requires OIDC_CLIENT_ID and OIDC_CLIENT_SECRET
 - **User roles** (USER/ADMIN/SUPERUSER) are assigned by seeding the database, never by logging in
-- Set `ADMIN_UP` in backend `.env` to grant yourself admin access during development
+- Grant yourself admin without wiping the DB: `bun run users:set-role --nmec <NMEC> --role ADMIN` in `apps/backend` (creates the user if missing, changes only `role`, safe to repeat). `ADMIN_UP` only affects `db:seed:demo`, which truncates every table
+- **Log in as a seeded user without Sigarra**: `POST /v1/auth/dev-login/as` with `{ "username": "202300999" }` sets the normal `session` cookie for an existing user (e.g. the demo students `2023x0999` or the admin `202600000`). Gated by `DEV_LOGIN_AS_ENABLED` (default on) and `DEV_LOGIN_ENABLED`; always off when `NODE_ENV=production`. It never creates users
 
 ### Frontend Notes
 
