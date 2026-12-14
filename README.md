@@ -106,16 +106,17 @@ bunx varlock load          # run from inside apps/backend or apps/frontend
 
 ### Backend — `apps/backend/.env`
 
-| Variable                                | Default                               | Notes                                                                       |
-| --------------------------------------- | ------------------------------------- | --------------------------------------------------------------------------- |
-| `DATABASE_URL`                          | `postgresql://tts:tts@localhost:5434` | Matches the Docker Compose database.                                        |
-| `ADMIN_UP`                              | `up2026xxxxx`                         | **Set to your own NMEC.** Seeded as the demo admin by `db:seed:demo`.       |
-| `ADMIN_ROLE`                            | `ADMIN`                               | `USER` \| `ADMIN` \| `SUPERUSER`.                                           |
-| `PORT`                                  | `3000`                                | Backend port.                                                               |
-| `FRONTEND_URL` / `ALLOWED_ORIGINS`      | `http://localhost:3100`               | Post-login target and credentialed-CORS allowlist.                          |
-| `DEV_LOGIN_ENABLED`                     | `true`                                | Enables username/password dev login; forced off when `NODE_ENV=production`. |
-| `SIGARRA_USERNAME` / `SIGARRA_PASSWORD` | empty                                 | Sigarra account for the dev login and the schedule refresh (any env).       |
-| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | empty                                 | Needed only for real Sigarra OIDC login.                                    |
+| Variable                                | Default                               | Notes                                                                               |
+| --------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------- |
+| `DATABASE_URL`                          | `postgresql://tts:tts@localhost:5434` | Matches the Docker Compose database.                                                |
+| `TEST_DATABASE_URL`                     | empty (`<database>_test`)             | Database `bun run test:db` resets and seeds. See [Database tests](#database-tests). |
+| `ADMIN_UP`                              | `up2026xxxxx`                         | **Set to your own NMEC.** Seeded as the demo admin by `db:seed:demo`.               |
+| `ADMIN_ROLE`                            | `ADMIN`                               | `USER` \| `ADMIN` \| `SUPERUSER`.                                                   |
+| `PORT`                                  | `3000`                                | Backend port.                                                                       |
+| `FRONTEND_URL` / `ALLOWED_ORIGINS`      | `http://localhost:3100`               | Post-login target and credentialed-CORS allowlist.                                  |
+| `DEV_LOGIN_ENABLED`                     | `true`                                | Enables username/password dev login; forced off when `NODE_ENV=production`.         |
+| `SIGARRA_USERNAME` / `SIGARRA_PASSWORD` | empty                                 | Sigarra account for the dev login and the schedule refresh (any env).               |
+| `OIDC_CLIENT_ID` / `OIDC_CLIENT_SECRET` | empty                                 | Needed only for real Sigarra OIDC login.                                            |
 
 `ADMIN_UP` is stored as bare digits internally, so `up202207150` and `202207150` are the same
 account. See [`apps/backend/.env.schema`](./apps/backend/.env.schema) for the full, commented list
@@ -278,6 +279,36 @@ exchanges, planner state, sessions), but it does prune stale schedule data for t
 still reports, so reschedules do not accumulate ghost lessons. Re-running it is a no-op. Without
 `--courses` it syncs every occurrence of that academic year.
 
+### Database tests
+
+`bun run test:db` (in `apps/backend`) runs the repository suites in `tests/integration` against real
+PostgreSQL. They expect the pristine `db:seed:demo` state, so they run in a **database of their own**
+and never touch the one you develop in. Each run drops and recreates the schemas inside the test
+database, creates the tables from the contract (`db:init`), seeds the demo data and runs the suites
+with `DATABASE_URL` pointing at it. Extra arguments go to `bun test`:
+`bun run test:db -- -t 'admin enrollment'`.
+
+The test database is `TEST_DATABASE_URL`; when it is empty it is `DATABASE_URL` with `_test` added to the
+database name (`tts` → `tts_test`). The script refuses to run when it is not a loopback database,
+resolves to the same database as `DATABASE_URL`, or has a name without `test` in it. It never connects
+to the development database.
+
+Create the test database once per machine:
+
+- **Docker Compose**: nothing to do. The `tts` role is a superuser, so `test:db` creates `tts_test` on
+  its first run (or by hand: `docker compose exec postgres createdb -U tts tts_test`).
+- **devenv**: the role cannot create databases. Add the database to `initialDatabases` in
+  `devenv.nix` and restart the postgres service:
+
+  ```nix
+  services.postgres.initialDatabases = [
+    { name = "tts"; user = "tts"; pass = "tts"; }
+    { name = "tts_test"; user = "tts"; pass = "tts"; }
+  ];
+  ```
+
+- **Any other PostgreSQL**: `createdb tts_test` as a user that may, owned by the role in `DATABASE_URL`.
+
 ### Changing the schema
 
 ```
@@ -422,6 +453,7 @@ bun run test                # run tests (bun test)
 bun run test:watch          # tests in watch mode
 bun run test:coverage       # tests with coverage
 bun run test:regression     # only regression tests (#<issue>)
+bun run test:db             # repository tests against their own database (TEST_DATABASE_URL)
 bun run typecheck           # contract:emit + tsc
 bun run lint                # oxlint
 bun run contract:emit       # regenerate contract.json + contract.d.ts

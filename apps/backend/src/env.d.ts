@@ -27,6 +27,18 @@ export type CoercedEnvSchema = {
   DATABASE_URL: string;
   
   /**
+   * **TEST_DATABASE_URL** 🔐 _sensitive_  
+   * Database `bun run test:db` resets and seeds before running the integration  
+   * suites, so they never touch the development database. Leave it empty to use  
+   * DATABASE_URL's database name plus `_test` (tts -> tts_test). It must be a  
+   * loopback database whose name contains "test", and never the DATABASE_URL one:  
+   * the script drops every table in it. Create the database once per machine; see  
+   * the README ("Database tests").  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M24%2021V9h-2v14h8v-2zm-4-6v-4c0-1.103-.897-2-2-2h-6v14h2v-6h1.48l2.335%206h2.145l-2.333-6H18c1.103%200%202-.897%202-2m-6-4h4v4h-4zM8%2023H4c-1.103%200-2-.897-2-2V9h2v12h4V9h2v12c0%201.103-.897%202-2%202%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  TEST_DATABASE_URL?: string;
+  
+  /**
    * **ADMIN_UP**  
    * NMEC ("up" number) that `bun run db:seed:demo` installs as the admin user.  
    * Leave the default for a generic "admin"; override it in `.env` (git-ignored)  
@@ -96,9 +108,9 @@ export type CoercedEnvSchema = {
   /**
    * **SESSION_TTL_DAYS**  
    * Lifetime of an issued session, in days.  
-   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M26%2012h-4v2h4v2h-3v2h3v2h-4v2h4a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-7%2010h-6v-4a2%202%200%200%201%202-2h2v-2h-4v-2h4a2%202%200%200%201%202%202v2a2%202%200%200%201-2%202h-2v2h4ZM8%2020v-8H6v1H4v2h2v5H4v2h6v-2z%22%2F%3E%3C%2Fsvg%3E)   
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M29%2022h-5a2.003%202.003%200%200%201-2-2v-6a2%202%200%200%201%202-2h5v2h-5v6h5ZM18%2012h-4V8h-2v14h6a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-4%208v-6h4v6Zm-6-8H3v2h5v2H4a2%202%200%200%200-2%202v2a2%202%200%200%200%202%202h6v-8a2%202%200%200%200-2-2m0%208H4v-2h4Z%22%2F%3E%3C%2Fsvg%3E)   
    */
-  SESSION_TTL_DAYS: number;
+  SESSION_TTL_DAYS: string;
   
   /**
    * **FRONTEND_URL** 🔐 _sensitive_  
@@ -162,11 +174,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_7ad91f77 = CoercedEnvSchema;
+type _CoercedEnvSchema_9b7a161a = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_7ad91f77> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_7ad91f77, 'NODE_ENV' | 'PORT' | 'ADMIN_UP' | 'ADMIN_ROLE' | 'SESSION_TTL_DAYS' | 'COOKIE_SECURE' | 'DEV_LOGIN_ENABLED' | 'PUBLIC_API_PREFIX' | 'SIGARRA_USERNAME'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_9b7a161a> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_9b7a161a, 'NODE_ENV' | 'PORT' | 'ADMIN_UP' | 'ADMIN_ROLE' | 'SESSION_TTL_DAYS' | 'COOKIE_SECURE' | 'DEV_LOGIN_ENABLED' | 'PUBLIC_API_PREFIX' | 'SIGARRA_USERNAME'>> {}
 }
 
 
@@ -176,17 +188,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_7ad91f77 = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_9b7a161a = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_7ad91f77 {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_9b7a161a {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_7ad91f77 {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_9b7a161a {}
   }
 }
