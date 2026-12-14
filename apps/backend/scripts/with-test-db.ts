@@ -1,26 +1,29 @@
-// Run the PostgreSQL-backed integration suites against a throwaway database.
+// Run a command against a throwaway, freshly seeded PostgreSQL database.
 //
-// The suites under `tests/integration` expect the pristine `db:seed:demo`
-// state and clean up only the rows they create, so they must never share a
-// database with day-to-day development. Each run therefore:
+//   bun scripts/with-test-db.ts <command> [args...]
 //
-//   1. starts a fresh `postgres:16` container (Docker or Podman)
+// Each run:
+//   1. starts a fresh `postgres:16` container (Docker or Podman, via testcontainers)
 //   2. creates the tables from the contract (`db:init`) and seeds the demo data
-//   3. runs `bun test tests/integration` with `DATABASE_URL` pointing at it
-//   4. removes the container, whether the tests passed, failed or were interrupted
+//   3. runs <command> with `DATABASE_URL` pointing at the container and `RUN_DB_TESTS=1`
+//   4. removes the container, whether the command passed, failed or was interrupted
 //
-// The app reads `DATABASE_URL` when its modules load, so the container has to
-// exist before `bun test` starts; that is why this is a wrapper script.
-// The development database is never connected to. Run from apps/backend:
+// The app reads `DATABASE_URL` when its modules load, so the database has to
+// exist before the command starts; that is why this is a wrapper and not a
+// test preload. The development database is never connected to. `test:db` in
+// apps/backend uses it, and so can anything else that needs a seeded database
+// (for example the end-to-end suite):
 //   bun run test:db
-//   bun run test:db -- -t 'admin enrollment'   # extra args go to `bun test`
+//   bun run test:db -- -t 'admin enrollment'   # extra args reach the command
 
 import { type ChildProcess, spawn } from 'node:child_process'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from '@testcontainers/postgresql'
 
 const POSTGRES_IMAGE = 'postgres:16' // Keep in step with docker-compose.yml and CI.
-const TEST_SUITES = 'tests/integration'
+const BACKEND_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const PREPARE_STEPS = [
   ['Emit Prisma contract', 'contract:emit'],
   ['Create tables', 'db:init'],
@@ -28,6 +31,12 @@ const PREPARE_STEPS = [
 ] as const
 const EXIT_SIGINT = 130
 const EXIT_SIGTERM = 143
+
+const [command, ...commandArgs] = process.argv.slice(2)
+if (!command) {
+  console.error('Usage: bun scripts/with-test-db.ts <command> [args...]')
+  process.exit(2)
+}
 
 let child: ChildProcess | undefined
 let interruptedBy: NodeJS.Signals | undefined
@@ -50,8 +59,8 @@ function exited(proc: ChildProcess): Promise<number> {
 }
 
 /** Runs one preparation step quietly; its output is only shown when it fails. Resolves to its exit status. */
-async function runStep(label: string, args: string[], env: NodeJS.ProcessEnv): Promise<number> {
-  child = spawn(process.execPath, args, { env, stdio: ['ignore', 'pipe', 'pipe'] })
+async function runStep(label: string, script: string, env: NodeJS.ProcessEnv): Promise<number> {
+  child = spawn(process.execPath, ['run', script], { cwd: BACKEND_DIR, env, stdio: ['ignore', 'pipe', 'pipe'] })
   let output = ''
   child.stdout?.on('data', (chunk) => (output += chunk))
   child.stderr?.on('data', (chunk) => (output += chunk))
@@ -73,14 +82,14 @@ async function startDatabase(): Promise<StartedPostgreSqlContainer> {
     return await new PostgreSqlContainer(POSTGRES_IMAGE).start()
   } catch (error) {
     console.error('✗ Could not start the PostgreSQL container.')
-    console.error('  test:db needs a Docker-compatible engine (Docker or Podman) that is running.')
+    console.error('  This needs a Docker-compatible engine (Docker or Podman) that is running.')
     console.error(`  (${(error as Error).message})`)
     return process.exit(1)
   }
 }
 
 async function main(): Promise<number> {
-  console.log(`TTS · database tests on a throwaway ${POSTGRES_IMAGE} container`)
+  console.log(`TTS · throwaway ${POSTGRES_IMAGE} database`)
   const database = await startDatabase()
 
   try {
@@ -89,18 +98,11 @@ async function main(): Promise<number> {
     const env = { ...process.env, DATABASE_URL: database.getConnectionUri(), RUN_DB_TESTS: '1' }
 
     for (const [label, script] of PREPARE_STEPS) {
-      const status = await runStep(label, ['run', script], env)
+      const status = await runStep(label, script, env)
       if (status !== 0) return status
     }
 
-    child = spawn(
-      process.execPath,
-      ['run', 'varlock', 'run', '--', process.execPath, 'test', TEST_SUITES, ...process.argv.slice(2)],
-      {
-        env,
-        stdio: 'inherit',
-      },
-    )
+    child = spawn(command, commandArgs, { env, stdio: 'inherit' })
     return await exited(child)
   } finally {
     await database.stop()

@@ -17,7 +17,7 @@
     "test:watch": "varlock run -- bun test --watch",
     "test:coverage": "varlock run -- bun test --coverage",
     "test:regression": "varlock run -- bun test -t 'regression #'",
-    "test:db": "bun scripts/test-db.ts",
+    "test:db": "bun scripts/with-test-db.ts varlock run -- bun test tests/integration",
     "contract:emit": "prisma contract emit",
     "catalog:extract": "bun scripts/extract-catalog.ts",
     "catalog:ingest": "varlock run -- bun src/scripts/ingest-catalog.ts",
