@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, expect, it } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'bun:test'
 import { Temporal } from 'temporal-polyfill'
 
 import { db } from '@/infrastructure/database/prisma'
@@ -7,7 +7,6 @@ import { createExchangePeriodsRepository } from '@/infrastructure/database/repos
 import {
   createTestUsers,
   deleteTestUsers,
-  describeDb,
   listOccurrenceDetails,
   listOccurrenceRows,
   type OccurrenceDetails,
@@ -15,7 +14,7 @@ import {
 } from './support/db-test-utils'
 
 // Exercises the real Prisma implementation of the exchange-period writes.
-// Needs a seeded PostgreSQL database; run with `bun run test:db`.
+// Runs against the seeded database `bun run test` prepares.
 const USER_ID = '900300001'
 
 type Window = { startsAt: Date; endsAt: Date }
@@ -52,7 +51,7 @@ const TEST_WINDOWS = [
 
 const instant = (date: Date) => Temporal.Instant.fromEpochMilliseconds(date.getTime())
 
-describeDb('exchange period repository writes against the database', () => {
+describe('exchange period repository writes against the database', () => {
   const periods = createExchangePeriodsRepository({ db })
   let occurrence: OccurrenceDetails
   let otherOccurrence: OccurrenceDetails
@@ -64,7 +63,7 @@ describeDb('exchange period repository writes against the database', () => {
     const details = await listOccurrenceDetails()
 
     const [first, second] = details
-    if (!first || !second) throw new Error('Run `bun run db:seed:demo` before the database tests')
+    if (!first || !second) throw new Error('The demo seed is missing the rows this test needs')
     occurrence = first
     otherOccurrence = second
 

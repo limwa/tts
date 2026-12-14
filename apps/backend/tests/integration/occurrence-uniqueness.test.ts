@@ -1,18 +1,16 @@
-import { afterAll, beforeAll, expect, it } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, it } from 'bun:test'
 
 import { db } from '@/infrastructure/database/prisma'
-
-import { describeDb } from './support/db-test-utils'
 
 // Exercises the real PostgreSQL unique constraint on
 // (courseUnitId, year, courseId, semester): two occurrences for one unit/year
 // are legal when their semesters differ, while a second occurrence in the same
 // semester must be rejected by the database, not only by the dump validator.
-// Needs a seeded PostgreSQL database; run with `bun run test:db`.
+// Runs against the seeded database `bun run test` prepares.
 const TEST_YEAR = 1900
 const TEST_IDS = [900000001, 900000002, 900000003]
 
-describeDb('occurrence semester uniqueness against the database', () => {
+describe('occurrence semester uniqueness against the database', () => {
   let courseUnitId = 0
   let courseId = 0
 
@@ -34,7 +32,7 @@ describeDb('occurrence semester uniqueness against the database', () => {
     const unit = await db.orm.public.CourseUnit.select('id', 'courseId')
       .orderBy((row) => row.id.asc())
       .first()
-    if (!unit) throw new Error('Run `bun run db:seed:demo` before the database tests')
+    if (!unit) throw new Error('The demo seed is missing the rows this test needs')
     courseUnitId = unit.id
     courseId = unit.courseId
     await cleanup()

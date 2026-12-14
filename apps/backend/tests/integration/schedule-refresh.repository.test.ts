@@ -4,11 +4,7 @@ import type { ScheduleEnrollment } from '@/domain/ports/schedule-sync'
 import { createEnrollmentRepository } from '@/infrastructure/database/repositories/prisma-enrollment.repository'
 import { db } from '@/infrastructure/database/prisma'
 
-// Needs a seeded PostgreSQL database (`bun run db:seed:demo`). Opt-in, like
-// the other database tests: `bun run test:db`.
-const RUN_DB_TESTS = process.env.RUN_DB_TESTS === '1'
-const describeDb = RUN_DB_TESTS ? describe : describe.skip
-
+// Runs against the seeded database `bun run test` prepares.
 const USER_ID = '900000010'
 
 type ClassRow = { id: number; occurrenceId: number; occurrenceYear: number; name: string }
@@ -19,7 +15,7 @@ const scheduleEnrollment = (row: ClassRow): ScheduleEnrollment => ({
   className: row.name,
 })
 
-describeDb('enrollment repository replaceForUser', () => {
+describe('enrollment repository replaceForUser', () => {
   const enrollments = createEnrollmentRepository({ db })
   let firstClass: ClassRow
   let secondClass: ClassRow
@@ -37,7 +33,7 @@ describeDb('enrollment repository replaceForUser', () => {
     }
 
     const pair = [...byOccurrence.values()].find((list) => list.length >= 2)
-    if (!pair?.[0] || !pair[1]) throw new Error('Run `bun run db:seed:demo` before the database tests')
+    if (!pair?.[0] || !pair[1]) throw new Error('The demo seed is missing the rows this test needs')
 
     firstClass = pair[0]
     secondClass = pair[1]

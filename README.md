@@ -39,7 +39,7 @@ This repository is a **Bun workspace monorepo** with two apps and a shared packa
   curl -fsSL https://bun.sh/install | bash
   ```
 - **[Docker](https://www.docker.com/) + Docker Compose** — runs the local PostgreSQL database
-  (and the optional containerized apps) and the throwaway database of `bun run test:db`; Podman works too.
+  (and the optional containerized apps) and the throwaway database every `bun run test` starts; Podman works too. **Backend tests need Docker or Podman.**
 - _(Optional)_ **[devenv](https://devenv.sh) / Nix** — the repo ships a `devenv.nix` + `.envrc`
   that provide Node 22, Bun and corepack. If you use `direnv`, run `direnv allow` once.
 
@@ -280,15 +280,16 @@ still reports, so reschedules do not accumulate ghost lessons. Re-running it is 
 
 ### Database tests
 
-`bun run test:db` (in `apps/backend`) runs the repository suites in `tests/integration` against real
-PostgreSQL. They expect the pristine `db:seed:demo` state, so each run starts a throwaway
+`bun run test` (in `apps/backend`) runs every backend test, including the repository suites in
+`tests/integration` against real PostgreSQL. Those expect the pristine `db:seed:demo` state, so each run starts a throwaway
 `postgres:16` container ([testcontainers](https://node.testcontainers.org/)), creates the tables
 (`db:init`), seeds the demo data, runs the suites against it and removes the container, even when
 the tests fail or you press Ctrl-C. It never connects to the database you develop in, whatever
-`DATABASE_URL` says. Extra arguments go to `bun test`: `bun run test:db -- -t 'admin enrollment'`.
+`DATABASE_URL` says. Extra arguments go to `bun test`: `bun run test -- -t 'admin enrollment'`.
 
 The only requirement is a running Docker-compatible engine (Docker or Podman); there is nothing to
-create or configure. Expect about ten seconds of start-up per run, plus a one-off image pull.
+create or configure. Every backend test run needs it, `test:watch` and `test:coverage` included.
+Expect about ten seconds of start-up per run, plus a one-off image pull.
 
 **Podman**: testcontainers finds the engine through `DOCKER_HOST`, or `/var/run/docker.sock`. Enable
 Podman's API socket and, unless `/var/run/docker.sock` already points at it (as the
@@ -442,11 +443,10 @@ bun run db:sync             # apply pending migrations to the local DB
 # ── backend (apps/backend) ──────────────────────────────────────────────────
 bun run dev                 # dev server + hot reload (http://localhost:3000)
 bun run start               # production server
-bun run test                # run tests (bun test)
-bun run test:watch          # tests in watch mode
-bun run test:coverage       # tests with coverage
+bun run test                # all tests incl. DB suites, in a throwaway postgres container (needs Docker or Podman)
+bun run test:watch          # tests in watch mode (same container)
+bun run test:coverage       # tests with coverage, DB suites included
 bun run test:regression     # only regression tests (#<issue>)
-bun run test:db             # repository tests in a throwaway postgres container
 bun run typecheck           # contract:emit + tsc
 bun run lint                # oxlint
 bun run contract:emit       # regenerate contract.json + contract.d.ts

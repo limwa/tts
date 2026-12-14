@@ -415,7 +415,7 @@ Route tests and repository tests answer different questions; don't let one prete
 
 A fake in `tests/interface/routes/support/*` must not be the only proof of a rule that belongs to a repository. If a fake implements filtering, ordering, dedupe, joins, or a state transition, the real rule needs a DB test — or the fake must stop implementing it. Route tests should assert that the route forwards the right input and serialises the result; they do not re-prove the fake's query semantics.
 
-Repository suites are opt-in: `bun run test` skips them, `bun run test:db` runs them against a throwaway, freshly seeded `postgres:16` container (testcontainers; needs Docker or Podman and nothing else), and CI's `db-tests` job runs the same command. Shared DB fixtures live in `tests/integration/support/db-test-utils.ts`.
+Repository suites run with everything else: `bun run test` starts a throwaway, freshly seeded `postgres:16` container (testcontainers; `scripts/with-test-db.ts`), runs the whole suite against it, and removes it. **Backend tests therefore need Docker or Podman**, in CI as well as locally; nothing else needs setting up. `bun run test:coverage` includes the DB suites, so repository coverage is real. Shared DB fixtures live in `tests/integration/support/db-test-utils.ts`.
 
 Full conventions — runner, structure, shared helpers, and what not to duplicate — live in `AGENTS.md` → Testing.
 
@@ -446,9 +446,9 @@ describe('exchange withdraw-claim routes', () => {
 ```json
 {
   "scripts": {
-    "test": "varlock run -- bun test",
-    "test:watch": "varlock run -- bun test --watch",
-    "test:coverage": "varlock run -- bun test --coverage",
+    "test": "bun scripts/with-test-db.ts varlock run -- bun test",
+    "test:watch": "bun scripts/with-test-db.ts varlock run -- bun test --watch",
+    "test:coverage": "bun scripts/with-test-db.ts varlock run -- bun test --coverage",
     "test:regression": "varlock run -- bun test -t 'regression #'"
   }
 }

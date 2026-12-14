@@ -5,16 +5,16 @@
 // Each run:
 //   1. starts a fresh `postgres:16` container (Docker or Podman, via testcontainers)
 //   2. creates the tables from the contract (`db:init`) and seeds the demo data
-//   3. runs <command> with `DATABASE_URL` pointing at the container and `RUN_DB_TESTS=1`
+//   3. runs <command> with `DATABASE_URL` pointing at the container
 //   4. removes the container, whether the command passed, failed or was interrupted
 //
 // The app reads `DATABASE_URL` when its modules load, so the database has to
 // exist before the command starts; that is why this is a wrapper and not a
-// test preload. The development database is never connected to. `test:db` in
-// apps/backend uses it, and so can anything else that needs a seeded database
-// (for example the end-to-end suite):
-//   bun run test:db
-//   bun run test:db -- -t 'admin enrollment'   # extra args reach the command
+// test preload. The development database is never connected to. `test`,
+// `test:watch` and `test:coverage` in apps/backend use it, and so can anything
+// else that needs a seeded database (for example the end-to-end suite):
+//   bun run test
+//   bun run test -- -t 'admin enrollment'   # extra args reach the command
 
 import { type ChildProcess, spawn } from 'node:child_process'
 import { dirname, resolve } from 'node:path'
@@ -95,7 +95,7 @@ async function main(): Promise<number> {
   try {
     // Every child resolves its own varlock environment, and a variable that is already set wins
     // over `.env`: this is how the container reaches the app, whatever DATABASE_URL says elsewhere.
-    const env = { ...process.env, DATABASE_URL: database.getConnectionUri(), RUN_DB_TESTS: '1' }
+    const env = { ...process.env, DATABASE_URL: database.getConnectionUri() }
 
     for (const [label, script] of PREPARE_STEPS) {
       const status = await runStep(label, script, env)
