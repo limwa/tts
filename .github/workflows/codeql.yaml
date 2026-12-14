@@ -2,9 +2,9 @@ name: CodeQL
 
 on:
   push:
-    branches: [develop, main]
+    branches: [beta, develop, main]
   pull_request:
-    branches: [develop, main]
+    branches: [beta, develop, main]
   schedule:
     - cron: '0 6 * * 1' # Every Monday at 6am UTC
 
@@ -21,20 +21,17 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      # JavaScript/TypeScript is analyzed from the source: CodeQL needs no
+      # compilation and no dependencies installed, so there is no Node.js
+      # setup, no `npm install` and no lockfile cache here. This repository
+      # uses Bun (`bun.lock`, no `package-lock.json`), which is why the
+      # previous `cache: 'npm'` + `npm install` steps failed on every run.
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v3
         with:
           languages: javascript-typescript
+          build-mode: none
           queries: security-and-quality
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '21'
-          cache: 'npm'
-
-      - name: Install dependencies
-        run: npm install
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3

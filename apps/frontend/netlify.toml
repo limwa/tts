@@ -1,9 +1,13 @@
+# The frontend is one workspace of a Bun monorepo: the lockfile and the `tts-be`
+# workspace package (typed Eden Treaty API client) live at the repository root.
+# npm cannot resolve `workspace:*` dependencies, so install at the root with Bun
+# and emit the git-ignored Prisma contract before `bun run build` typechecks.
 [build]
-command = "npm run build"
+command = "cd ../.. && bun install --frozen-lockfile && bun run --cwd apps/backend contract:emit && bun run --cwd apps/frontend build"
 publish = "build"
 
 [build.environment]
-NODE_VERSION = "21"
+BUN_VERSION = "1.4.4"
 
 [[redirects]]
 from = "/*"
