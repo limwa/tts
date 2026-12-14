@@ -14,31 +14,41 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v4
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v3
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: '20'
+          bun-version: 1.4.1
 
       - name: Install dependencies
-        run: npm install
+        run: bun install --frozen-lockfile
 
-      - name: Build project
-        run: npm run build
+      # The frontend typechecks against the generated Prisma contract, which is
+      # git-ignored, so it must be emitted before the build.
+      - name: Emit the Prisma contract
+        run: bun run contract:emit
+        working-directory: apps/backend
+
+      # SENTRY_AUTH_TOKEN is deliberately not set here: @sentry/vite-plugin
+      # would otherwise upload the source maps itself, and the release action
+      # below already does that.
+      - name: Build frontend
+        run: bun run build
+        working-directory: apps/frontend
 
       - name: Determine release version (default to commit hash)
         id: get_version
         run: |
           VERSION=$(git rev-parse --short HEAD)
 
-          # Override version if on main branch to use package.json version
-          if [ "${{ github.ref }}" == "refs/heads/main" ]; then
-            VERSION=$(jq -r .version < package.json)
+          # Override version if on main branch to use the app version
+          if [ "$GITHUB_REF" == "refs/heads/main" ]; then
+            VERSION=$(jq -r .version apps/frontend/package.json)
           fi
 
           echo "Version to be released: $VERSION"
-          echo "::set-output name=release_version::$VERSION"
+          echo "release_version=$VERSION" >> "$GITHUB_OUTPUT"
 
       - name: Create and Finalize Sentry Release
         uses: getsentry/action-release@v1
@@ -46,7 +56,7 @@ jobs:
           environment: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
           version: ${{ steps.get_version.outputs.release_version }}
           ignore_missing: true
-          sourcemaps: ./build
+          sourcemaps: ./apps/frontend/build
           finalize: true
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
