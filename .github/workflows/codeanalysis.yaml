@@ -58,6 +58,18 @@ jobs:
         working-directory: apps/frontend
         run: bun run typecheck
 
+      # Vitest + jsdom. These tests are self-contained (pure utilities and a
+      # component render), so they need neither the backend nor a database.
+      - name: Test frontend
+        working-directory: apps/frontend
+        run: bun run test
+
+      # Typechecking does not prove the app bundles: the varlock env schema,
+      # the Tailwind pipeline and the Sentry plugin are only exercised here.
+      - name: Build frontend
+        working-directory: apps/frontend
+        run: bun run build
+
       - name: Typecheck sigarra
         working-directory: packages/sigarra
         run: bun run typecheck

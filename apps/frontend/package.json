@@ -7,6 +7,8 @@
     "dev": "vite --host",
     "build": "tsc -b && vite build",
     "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:watch": "vitest",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
     "preview": "vite preview"
@@ -40,10 +42,6 @@
     "@radix-ui/react-tooltip": "^1.2.8",
     "@sentry/react": "^8.33.1",
     "@sentry/vite-plugin": "^2.22.1",
-    "@testing-library/jest-dom": "^6.10.0",
-    "@testing-library/react": "^16.3.2",
-    "@testing-library/user-event": "^13.5.0",
-    "@types/jest": "^27.5.1",
     "@types/node": "^22.1.0",
     "@types/react": "19.2.15",
     "@types/react-dom": "19.2.3",
@@ -87,12 +85,18 @@
   "devDependencies": {
     "@tailwindcss/forms": "^0.5.11",
     "@tailwindcss/postcss": "^4.3.0",
+    "@testing-library/dom": "^10.4.1",
+    "@testing-library/jest-dom": "^6.10.0",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
     "@varlock/vite-integration": "^1.5.2",
+    "jsdom": "^26.1.0",
     "postcss": "^8.5.14",
     "tailwindcss": "^4.2.1",
     "tts-be": "workspace:*",
     "typescript": "^6.0.3",
-    "varlock": "^1.21.1"
+    "varlock": "^1.21.1",
+    "vitest": "^3.2.7"
   },
   "browserslist": {
     "production": [

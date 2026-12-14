@@ -60,6 +60,8 @@ bun run migrate          # Apply pending migrations
 bun run dev              # Dev server (http://localhost:3100)
 bun run build            # typecheck + production build
 bun run typecheck        # Typecheck only
+bun run test             # Run the Vitest suite once (jsdom)
+bun run test:watch       # Vitest in watch mode
 bun run preview          # Preview production build
 ```
 
@@ -156,7 +158,7 @@ Dependencies point inward. Domain must never import from Application, Interface,
 
 ### Testing
 
-**Runner**: `bun:test` only — never `node:test` or `node:assert`. Run with `bun run test` in `apps/backend`.
+**Runner (backend)**: `bun:test` only — never `node:test` or `node:assert`. Run with `bun run test` in `apps/backend`. The frontend is the exception: it uses Vitest + jsdom + Testing Library (`import { describe, expect, it } from 'vitest'`), with tests co-located as `apps/frontend/src/**/*.test.ts(x)`. Run with `bun run test` in `apps/frontend`. Never run `bun test` there (it bypasses Vitest and the `@/` alias).
 
 **Structure**:
 
@@ -264,7 +266,7 @@ cd apps/frontend && bun run dev   # Terminal 2
 - **Do NOT edit `contract.json` or `contract.d.ts` directly** — they are git-ignored and generated. Edit `contract.prisma` then run `bun run contract:emit`
 - **Do NOT run `db:seed` or `db:seed:demo` casually** — they truncate ALL tables
 - **Do NOT add business logic to the interface layer** — keep routes thin, logic belongs in application layer
-- **Do NOT use `node:test` or `node:assert`** — all backend tests run on `bun:test`
+- **Do NOT use `node:test` or `node:assert`** — backend tests run on `bun:test`, frontend tests on Vitest
 - **Do NOT duplicate fixtures or fake repositories in route tests** — extend `tests/interface/routes/support/catalog-test-utils.ts` or `support/auth-test-utils.ts` instead
 - **Do NOT use `import.meta.env` for env vars in frontend** — use `ENV` from `varlock/env` for typed, validated access
 - **Do NOT read `process.env` in backend `src/`** — use `ENV` from `varlock/env` too. `.env.schema` plus the generated `apps/backend/src/env.d.ts` are the single source of truth, and `oxlint` rejects `process.env` there. `apps/backend/prisma.config.ts` is the only exception: it must load without `varlock run` so `bun run contract:emit` keeps working

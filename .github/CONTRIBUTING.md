@@ -310,7 +310,7 @@ infrastructure/  ← Database repositories, external service adapters
 ### Tests
 
 - **Backend**: Add or update tests in `apps/backend/tests/`. Run with `bun run test`.
-- **Frontend**: Add or update tests in `apps/frontend/src/` (co-located `.test.tsx` files). Run with `bun run test`.
+- **Frontend**: Add or update tests co-located with the code they cover (`apps/frontend/src/**/*.test.ts(x)`). The runner is Vitest with jsdom and Testing Library, reusing the Vite config, so `@/` imports and the varlock env integration work as in the app. Run with `bun run test` (or `bun run test:watch` while iterating).
 - Backend test layout, shared helpers, and conventions: see [tech-stack.md §10 Testing](../apps/backend/docs/tech-stack.md#10-testing-bun-test) and [AGENTS.md § Testing](../AGENTS.md#testing).
 - Run the test suite before pushing.
 
@@ -354,6 +354,8 @@ bun run db:sync          # emit contract + apply/verify pending local migrations
 bun run dev              # start Vite dev server
 bun run build            # typecheck + build
 bun run typecheck        # typecheck only
+bun run test             # run the Vitest suite once
+bun run test:watch       # Vitest in watch mode
 bun run preview          # preview production build
 
 # docker (from the repo root)
