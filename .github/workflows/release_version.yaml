@@ -17,16 +17,10 @@ jobs:
           # Compare the PR's own version, not the merge commit with main
           ref: ${{ github.event.pull_request.head.sha }}
 
-      - name: Compare PR version with main
-        run: |
-          PR_VERSION=$(.github/scripts/app-version.sh)
-          MAIN_VERSION=$(.github/scripts/app-version.sh origin/main)
-          echo "Main branch version: $MAIN_VERSION"
-          echo "PR version: $PR_VERSION"
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.1
 
-          if .github/scripts/version-greater.sh "$PR_VERSION" "$MAIN_VERSION"; then
-            echo "Version is correct!"
-          else
-            echo "::error::PR version ($PR_VERSION) is not greater than main version ($MAIN_VERSION). Bump the version in apps/frontend/package.json."
-            exit 1
-          fi
+      - name: Compare PR version with main
+        run: bun .github/scripts/check-version.ts origin/main

@@ -44,7 +44,7 @@ jobs:
 
           # Override version if on main branch to use the app version
           if [ "$GITHUB_REF" == "refs/heads/main" ]; then
-            VERSION=$(.github/scripts/app-version.sh)
+            VERSION=$(jq -r .version apps/frontend/package.json)
           fi
 
           echo "Version to be released: $VERSION"
