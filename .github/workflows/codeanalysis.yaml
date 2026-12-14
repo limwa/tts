@@ -1,6 +1,12 @@
 name: Code analysis
 
 on:
+  # Also run after merges, so the target branch itself is tested, not only PRs.
+  push:
+    branches:
+      - develop
+      - main
+      - beta
   pull_request:
     branches:
       - develop
@@ -69,9 +75,10 @@ jobs:
       - name: Check formatting
         run: bun run format:check
 
-  # The default test suite uses in-memory repositories. This job exercises the
-  # Prisma-backed exchange repository against a seeded database, so the
-  # transactional duplicate/replace logic is covered too.
+  # The default test suite uses in-memory repositories. This job runs the
+  # `tests/integration/` suites (catalog, classes and slots, enrollment requests,
+  # exchanges, exchange periods, schedule refresh, ...) against a seeded
+  # PostgreSQL, covering the real queries, transactions and constraints.
   db-tests:
     # `pull_request.draft` is null on push runs, so only real draft PRs are skipped.
     if: github.event.pull_request.draft != true
