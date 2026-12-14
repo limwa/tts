@@ -297,15 +297,16 @@ Create the test database once per machine:
 
 - **Docker Compose**: nothing to do. The `tts` role is a superuser, so `test:db` creates `tts_test` on
   its first run (or by hand: `docker compose exec postgres createdb -U tts tts_test`).
-- **devenv**: the role cannot create databases. Add the database to `initialDatabases` in
-  `devenv.nix` and restart the postgres service:
+- **devenv**: the `tts` role cannot create databases, but your own OS user is the cluster superuser.
+  On an existing cluster create it by hand (devenv only runs `initialDatabases` when it first
+  initialises the data directory):
 
-  ```nix
-  services.postgres.initialDatabases = [
-    { name = "tts"; user = "tts"; pass = "tts"; }
-    { name = "tts_test"; user = "tts"; pass = "tts"; }
-  ];
+  ```bash
+  psql -h "$PGHOST" -U "$USER" -d postgres -c 'CREATE DATABASE tts_test OWNER tts'
   ```
+
+  For a fresh data directory, list it in `initialDatabases` in `devenv.nix` as well:
+  `{ name = "tts_test"; user = "tts"; pass = "tts"; }` next to the `tts` entry.
 
 - **Any other PostgreSQL**: `createdb tts_test` as a user that may, owned by the role in `DATABASE_URL`.
 

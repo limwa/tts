@@ -115,9 +115,9 @@ async function createDatabase(testRaw: string): Promise<void> {
     fail(
       `Database "${name}" does not exist and this role cannot create it.`,
       'Create it once and run test:db again:',
-      '  Docker:  docker compose exec postgres createdb -U tts tts_test',
-      '  devenv:  add it to services.postgres.initialDatabases in devenv.nix, then restart the postgres service',
-      '  other:   createdb tts_test',
+      `  Docker:  docker compose exec postgres createdb -U tts ${name}`,
+      `  devenv:  psql -h "$PGHOST" -U "$USER" -d postgres -c 'CREATE DATABASE ${name} OWNER <role>'`,
+      `  other:   createdb ${name}  (as a user that may, owned by the role in TEST_DATABASE_URL)`,
       `(${(error as Error).message})`,
     )
   } finally {
