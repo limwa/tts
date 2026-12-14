@@ -100,6 +100,15 @@ export type CoercedEnvSchema = {
   VITE_APP_FEDERATED_AUTH: boolean;
   
   /**
+   * **VITE_APP_COLLAB_SESSIONS**  
+   * Enables collaborative planner sessions. Off by default because the Bun/Elysia  
+   * backend has no Socket.IO server yet, so the UI entry point could only fail.  
+   * Set it to true once a collaboration server exists.  
+   * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M23%2023a7%207%200%201%201%207-7a7.01%207.01%200%200%201-7%207m0-12a5%205%200%201%200%205%205a5.006%205.006%200%200%200-5-5%22%2F%3E%3Ccircle%20cx%3D%229%22%20cy%3D%2216%22%20r%3D%227%22%20fill%3D%22%23808080%22%2F%3E%3C%2Fsvg%3E)   
+   */
+  VITE_APP_COLLAB_SESSIONS: boolean;
+  
+  /**
    * **SENTRY_AUTH_TOKEN** 🔐 _sensitive_  
    * Only needed to upload source maps to Sentry  
    * ![icon](data:image/svg+xml;utf-8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%2220%22%20height%3D%2220%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20fill%3D%22%23808080%22%20d%3D%22M29%2022h-5a2.003%202.003%200%200%201-2-2v-6a2%202%200%200%201%202-2h5v2h-5v6h5ZM18%2012h-4V8h-2v14h6a2.003%202.003%200%200%200%202-2v-6a2%202%200%200%200-2-2m-4%208v-6h4v6Zm-6-8H3v2h5v2H4a2%202%200%200%200-2%202v2a2%202%200%200%200%202%202h6v-8a2%202%200%200%200-2-2m0%208H4v-2h4Z%22%2F%3E%3C%2Fsvg%3E)   
@@ -110,11 +119,11 @@ export type CoercedEnvSchema = {
   
 };
 
-type _CoercedEnvSchema_aae209a4 = CoercedEnvSchema;
+type _CoercedEnvSchema_18f56f2b = CoercedEnvSchema;
 
 declare module 'varlock/env' {
-  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_aae209a4> {}
-  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_aae209a4, 'VITE_APP_PROD' | 'VITE_APP_STAGING' | 'VITE_APP_RELEASE_DATE' | 'PORT' | 'VITE_APP_PLAUSIBLE_DOMAIN' | 'VITE_APP_PLAUSIBLE_HOST' | 'VITE_APP_SEMESTER' | 'VITE_APP_SITE_TITLE' | 'VITE_APP_BACKEND_URL' | 'VITE_APP_T_CLASS_CONFLICTS' | 'VITE_APP_SENTRY_DSN' | 'VITE_APP_SENTRY_TRACING' | 'VITE_APP_FEDERATED_AUTH'>> {}
+  export interface TypedEnvSchema extends Readonly<_CoercedEnvSchema_18f56f2b> {}
+  export interface PublicTypedEnvSchema extends Readonly<Pick<_CoercedEnvSchema_18f56f2b, 'VITE_APP_PROD' | 'VITE_APP_STAGING' | 'VITE_APP_RELEASE_DATE' | 'PORT' | 'VITE_APP_PLAUSIBLE_DOMAIN' | 'VITE_APP_PLAUSIBLE_HOST' | 'VITE_APP_SEMESTER' | 'VITE_APP_SITE_TITLE' | 'VITE_APP_BACKEND_URL' | 'VITE_APP_T_CLASS_CONFLICTS' | 'VITE_APP_SENTRY_DSN' | 'VITE_APP_SENTRY_TRACING' | 'VITE_APP_FEDERATED_AUTH' | 'VITE_APP_COLLAB_SESSIONS'>> {}
 }
 
 
@@ -124,17 +133,17 @@ export type EnvSchemaAsStrings = {
       : (NonNullable<CoercedEnvSchema[Property]> extends boolean ? ('true' | 'false') : string)
 };
 
-type _EnvSchemaAsStrings_aae209a4 = EnvSchemaAsStrings;
+type _EnvSchemaAsStrings_18f56f2b = EnvSchemaAsStrings;
 declare global {
 
   // add types for global import.meta.env
-  interface ImportMetaEnv extends _EnvSchemaAsStrings_aae209a4 {}
+  interface ImportMetaEnv extends _EnvSchemaAsStrings_18f56f2b {}
   interface ImportMeta {
     readonly env: ImportMetaEnv;
   }
 
   // add types for global process.env
   namespace NodeJS {
-    interface ProcessEnv extends _EnvSchemaAsStrings_aae209a4 {}
+    interface ProcessEnv extends _EnvSchemaAsStrings_18f56f2b {}
   }
 }

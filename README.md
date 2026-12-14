@@ -125,11 +125,12 @@ account. See [`apps/backend/.env.schema`](./apps/backend/.env.schema) for the fu
 
 Optional for local dev (the schema defaults are enough). Useful overrides:
 
-| Variable                  | Default                 | Notes                                                            |
-| ------------------------- | ----------------------- | ---------------------------------------------------------------- |
-| `PORT`                    | `3100`                  | Vite dev-server port.                                            |
-| `VITE_APP_BACKEND_URL`    | `http://localhost:3000` | Backend the SPA talks to.                                        |
-| `VITE_APP_FEDERATED_AUTH` | `false`                 | `true` shows the Sigarra OIDC login button instead of dev login. |
+| Variable                   | Default                 | Notes                                                                        |
+| -------------------------- | ----------------------- | ---------------------------------------------------------------------------- |
+| `PORT`                     | `3100`                  | Vite dev-server port.                                                        |
+| `VITE_APP_BACKEND_URL`     | `http://localhost:3000` | Backend the SPA talks to.                                                    |
+| `VITE_APP_FEDERATED_AUTH`  | `false`                 | `true` shows the Sigarra OIDC login button instead of dev login.             |
+| `VITE_APP_COLLAB_SESSIONS` | `false`                 | `true` restores the collaborative-session UI once a Socket.IO server exists. |
 
 Only `VITE_`-prefixed variables reach the browser; everything else is treated as sensitive. In
 code, read them through varlock's typed `ENV` object (`import { ENV } from 'varlock/env'`) — not

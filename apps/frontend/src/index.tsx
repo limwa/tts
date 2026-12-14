@@ -1,7 +1,6 @@
 import * as React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App'
-import './api/socket'
 import { HelmetProvider } from 'react-helmet-async'
 
 import * as Sentry from '@sentry/react'
