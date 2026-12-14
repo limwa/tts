@@ -87,7 +87,7 @@ if (typeof globalThis.Headers !== "undefined") {
         [Symbol.iterator](): HeadersIterator<[string, string]> {
             return this.entries();
         }
-    };
+    } as unknown as typeof globalThis.Headers;
 }
 
 export { Headers };

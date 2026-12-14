@@ -4,10 +4,9 @@ import type {
   SyncedLesson,
   SyncedProfessor,
 } from '@/domain/ports/catalog-class-sync'
+import { SIGARRA_FACULTY, SIGARRA_LANGUAGE } from './sigarra-client'
 import { addDays, sigarraWeek, utcDate } from './sigarra-dates'
 import { createSigarraSession } from './sigarra-session'
-
-const SIGARRA_COURSE_UNIT_SCHEDULE_ENDPOINT = 'https://sigarra.up.pt/feup/pt/mob_hor_geral.ucurr'
 
 /**
  * Two representative weeks per semester — one early, one late. A single week
@@ -284,19 +283,19 @@ export function createSigarraClassSync({
       // failed week would have confirmed.
       const schedules = await Promise.all(
         weeks.map(async (week) => {
-          const url = new URL(SIGARRA_COURSE_UNIT_SCHEDULE_ENDPOINT)
-          url.searchParams.set('pv_ocorrencia_id', String(occurrence.id))
-          url.searchParams.set('pv_semana_ini', week.start)
-          url.searchParams.set('pv_semana_fim', week.end)
+          const body: unknown = await session.request(
+            `Sigarra course-unit schedule for occurrence ${occurrence.id} (week ${week.start})`,
+            (sigarra) =>
+              sigarra.courseUnit.getSchedule({
+                faculty: SIGARRA_FACULTY,
+                language: SIGARRA_LANGUAGE,
+                pv_ocorrencia_id: String(occurrence.id),
+                pv_semana_ini: week.start,
+                pv_semana_fim: week.end,
+              }),
+          )
 
-          const response = await session.get(url)
-          if (!response.ok) {
-            throw new Error(
-              `Sigarra course-unit schedule for occurrence ${occurrence.id} (week ${week.start}) returned ${response.status}`,
-            )
-          }
-
-          return parseOccurrenceSchedule(await response.json(), occurrence.id)
+          return parseOccurrenceSchedule(body, occurrence.id)
         }),
       )
 

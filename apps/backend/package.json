@@ -45,6 +45,7 @@
     "@elysiajs/cors": "^1.4.2",
     "@elysiajs/node": "^1.4.5",
     "@prisma/orm-postgres": "8.0.0-rc.17",
+    "@tts/sigarra": "workspace:*",
     "elysia": "^1.4.28",
     "temporal-polyfill": "^1.0.4",
     "varlock": "^1.21.1"

@@ -9,6 +9,8 @@ const sigarra = new SigarraClient()
 await sigarra.home.getHomePage({ faculty: 'feup', language: 'pt' })
 ```
 
+The TTS backend (`apps/backend`) uses this SDK for all its SIGARRA requests (`src/infrastructure/external/sigarra-*.ts`): `auth.loginPage`, `student.getProfile`, `student.getSchedule`, `student.getSchedulePage`, `calendar.getStudentEvents` and `courseUnit.getSchedule`. The SDK ships as TypeScript source, so both Bun and `tsc` consume it directly; there is no build step.
+
 ## Authentication
 
 The SDK doesn't manage sessions. Log in, take the `SI_SESSION` and `SI_SECURITY` cookies from the response, and pass them to a new client through the `headers` option:
